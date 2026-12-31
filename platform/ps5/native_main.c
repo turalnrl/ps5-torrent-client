@@ -1,14 +1,19 @@
 /*
  * Minimal native-title entry point for the ps5link feasibility probe.
  *
- * This is deliberately C-only. The selected community native-title toolchain
- * has not yet demonstrated C++ STL compatibility for this project.
- *
- * A successful host build of this file is only a syntax check. It does not
- * produce a PS5 ELF, signed title, or prove firmware compatibility.
+ * This is deliberately C-only. The candidate community native-title
+ * toolchain documents C examples and has not demonstrated C++ STL support
+ * for this project. A host syntax test does not create a PS5 binary.
  */
 
-int main(void)
+int ps5tc_native_entry_probe(void)
 {
     return 0;
 }
+
+#ifndef PS5TC_NATIVE_ENTRY_TEST
+int main(void)
+{
+    return ps5tc_native_entry_probe();
+}
+#endif

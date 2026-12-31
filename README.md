@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** initial native implementation. This repository does not yet contain a working PS5 title package. The C BitTorrent core currently parses BitTorrent v1 metainfo and computes the exact SHA-1 info-hash; peer networking and piece transfer are not implemented yet.
+> **Development status:** initial native implementation. This repository does not yet contain a working PS5 title package. The C BitTorrent core currently parses BitTorrent v1 metainfo and computes the exact SHA-1 info-hash; tracker announce URL construction is implemented, but tracker HTTP transport, peer networking and piece transfer are not implemented yet.
 
 ## Planned features
 

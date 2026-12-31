@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.20)
 project(ps5_torrent_client
     VERSION 0.2.0
     DESCRIPTION "PS5 homebrew torrent client"
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
@@ -52,4 +52,18 @@ if(PS5TC_BUILD_TESTS)
     )
     target_link_libraries(ps5tc_core_tests PRIVATE ps5tc_core)
     add_test(NAME ps5tc_core_tests COMMAND ps5tc_core_tests)
+endif()
+
+# Host-side smoke test for the C-only native-title entry point.
+# This is not a PS5 cross-build or firmware-compatibility test.
+if(PS5TC_BUILD_TESTS)
+    add_executable(ps5tc_ps5_native_probe_test
+        tests/test_ps5_native_entry.c
+        platform/ps5/native_main.c
+    )
+    target_compile_definitions(ps5tc_ps5_native_probe_test PRIVATE
+        PS5TC_NATIVE_ENTRY_TEST=1
+    )
+    add_test(NAME ps5tc_ps5_native_probe_test
+             COMMAND ps5tc_ps5_native_probe_test)
 endif()

@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange and a peer-wire message codec for control, HAVE, BITFIELD, REQUEST, PIECE and CANCEL frames, and a peer-session state handler for choke/interest state, piece availability and incoming request/piece events are implemented. Concrete PS5 networking, peer-wire session handling, piece transfer and storage are not implemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, and safe storage-path/range-mapping helpers are implemented. Concrete PS5 networking, a socket-driven peer-wire loop, disk writes and a complete torrent download remain unimplemented.
 
 ## Planned features
 
@@ -53,6 +53,8 @@ ctest --test-dir build --output-on-failure
 - Peer-wire frame parser for keep-alive, control, HAVE, BITFIELD, REQUEST, PIECE and CANCEL messages
 - Encoders for control, HAVE, REQUEST and CANCEL messages, with request block-length validation
 - Peer-session state tracking for choke/interest flags, MSB-first piece bitmaps, HAVE/BITFIELD updates and request/cancel/piece events
+- Piece block assembly with duplicate/misaligned block rejection and SHA-1 verification
+- Storage path validation against absolute paths and traversal, plus global torrent-range mapping across files
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.
@@ -62,9 +64,10 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 - Concrete HTTP/HTTPS and TCP socket adapters for the PS5 platform
 - Tracker UDP announce
 - Full peer-wire session loop over connected sockets, request scheduling and upload/download coordination
+- Actual filesystem directory creation, file opening, bounded writes, flush/sync and resume metadata
 - Magnet metadata exchange (BEP 9)
 - Peer scheduling, piece selection and SHA-1 piece verification
-- Safe multi-file path creation and disk I/O
+- Actual multi-file path creation and disk I/O (path validation and range mapping helpers exist, but no filesystem writer)
 - DHT (BEP 5), µTP, protocol encryption and BitTorrent v2
 
 ## PS5 build status
@@ -91,7 +94,7 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 8. [x] Peer handshake framing and callback-based TCP handshake exchange
 9. [x] Peer-wire message frame parsing and common message encoders
 10. [x] Peer-session state and incoming message event handling
-11. [ ] Full socket-driven session loop, piece scheduling, verification and disk I/O
+11. [ ] Full socket-driven session loop, piece scheduling and disk I/O
 12. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
 13. [ ] Persistent state, local HTTP API and Azerbaijani UI
 
@@ -103,3 +106,8 @@ License to be selected before distributing binaries or incorporating third-party
 ### Piece block assembly
 
 The portable BitTorrent core now includes a caller-buffer-backed piece assembler. It accepts out-of-order fixed-size blocks (including a shorter final block), rejects duplicate or misaligned blocks, and verifies the complete piece against its expected SHA-1 digest. On hash mismatch it clears block tracking so the piece can be downloaded again. Piece hashes are exposed by the metainfo parser through an accessor; the original `.torrent` byte buffer must remain alive while the parsed metainfo object is used. This remains a protocol/core component: disk persistence, request scheduling, peer choking policy, and a real socket-driven download loop are not yet implemented.
+
+
+### Storage layout safety
+
+The portable core validates torrent-relative paths (rejecting absolute paths, drive prefixes, empty/dot/dot-dot components, control characters and colon characters) and maps a torrent-global byte range to one or more file-relative spans. This is only validation and mapping: it does not create directories, open files or write data. The caller must still use a trusted download root and filesystem APIs that prevent symlink/reparse-point escapes (for example, directory-handle-relative operations with no-follow semantics where available).

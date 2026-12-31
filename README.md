@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, and safe storage-path/range-mapping helpers are implemented. Concrete PS5 networking, a socket-driven peer-wire loop, disk writes and a complete torrent download remain unimplemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, and safe storage-path/range-mapping helpers, and a callback-based multi-file write dispatcher are implemented. A concrete filesystem adapter, socket-driven peer-wire loop and complete torrent download remain unimplemented.
 
 ## Planned features
 
@@ -55,6 +55,7 @@ ctest --test-dir build --output-on-failure
 - Peer-session state tracking for choke/interest flags, MSB-first piece bitmaps, HAVE/BITFIELD updates and request/cancel/piece events
 - Piece block assembly with duplicate/misaligned block rejection and SHA-1 verification
 - Storage path validation against absolute paths and traversal, plus global torrent-range mapping across files
+- Piece-range dispatch to a platform-supplied positional-write callback, including multi-file pieces
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.
@@ -64,7 +65,7 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 - Concrete HTTP/HTTPS and TCP socket adapters for the PS5 platform
 - Tracker UDP announce
 - Full peer-wire session loop over connected sockets, request scheduling and upload/download coordination
-- Actual filesystem directory creation, file opening, bounded writes, flush/sync and resume metadata
+- Concrete filesystem adapter: directory creation, secure file opening, bounded positional writes, flush/sync and resume metadata
 - Magnet metadata exchange (BEP 9)
 - Peer scheduling, piece selection and SHA-1 piece verification
 - Actual multi-file path creation and disk I/O (path validation and range mapping helpers exist, but no filesystem writer)
@@ -110,4 +111,9 @@ The portable BitTorrent core now includes a caller-buffer-backed piece assembler
 
 ### Storage layout safety
 
-The portable core validates torrent-relative paths (rejecting absolute paths, drive prefixes, empty/dot/dot-dot components, control characters and colon characters) and maps a torrent-global byte range to one or more file-relative spans. This is only validation and mapping: it does not create directories, open files or write data. The caller must still use a trusted download root and filesystem APIs that prevent symlink/reparse-point escapes (for example, directory-handle-relative operations with no-follow semantics where available).
+The portable core validates torrent-relative paths (rejecting absolute paths, drive prefixes, empty/dot/dot-dot components, control characters and colon characters) and maps a torrent-global byte range to one or more file-relative spans. The write dispatcher can split a verified piece across files and invoke a platform positional-write callback. It does not itself create directories or open files. The callback MUST resolve paths beneath a trusted pre-opened root and prevent symlink/reparse-point escapes; the portable path validator alone is not a filesystem security boundary. A failed multi-file write may have partially modified earlier files. The caller must still use a trusted download root and filesystem APIs that prevent symlink/reparse-point escapes (for example, directory-handle-relative operations with no-follow semantics where available).
+
+
+### Storage write callback
+
+`ps5tc_storage_write_range` dispatches a torrent-global byte range into file-relative positional writes, including pieces that cross file boundaries. The platform callback must guarantee complete writes and securely resolve each relative path beneath a trusted root (no symlink/reparse-point traversal). Return `-1` means validation or the first callback failed; `-2` means a later callback failed after earlier spans may have been written. The caller should retry the full verified piece or use a transactional strategy.

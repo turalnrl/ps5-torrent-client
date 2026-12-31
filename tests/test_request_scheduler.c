@@ -32,7 +32,7 @@ int main(void)
     peers[0].peer_choking = 0;
     peers[1].peer_choking = 0;
 
-    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 81920,
+    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 73728,
                                         16384, requested, completed,
                                         sizeof(requested)) == 0);
 
@@ -56,11 +56,11 @@ int main(void)
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.piece_index == 2 && request.peer_index == 1);
-    assert(request.begin == 0 && request.length == 16384);
-    assert(ps5tc_request_scheduler_release(&scheduler, 2, 0, 16384) == 0);
+    assert(request.begin == 0 && request.length == 8192);
+    assert(ps5tc_request_scheduler_release(&scheduler, 2, 0, 8192) == 0);
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);
-    assert(request.piece_index == 2 && request.begin == 0);
+    assert(request.piece_index == 2 && request.begin == 0 && request.length == 8192);
 
     /* Disconnect/timeout releases the request; reset clears partial progress. */
     assert(ps5tc_request_scheduler_reset_piece(&scheduler, 2) == 0);

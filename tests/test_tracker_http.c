@@ -13,7 +13,7 @@ int main(void) {
         "d8:completei12e10:incompletei3e8:intervali1800e"
         "5:peers12:" "\x7f\x00\x00\x01\x1a\xe1"
         "\xc0\xa8\x01\x02\x1a\xe2" "e";
-    static const uint8_t failed[] = "d14:failure reason14:unregistered";
+    static const uint8_t failed[] = "d14:failure reason12:unregistered";
     size_t i;
 
     for (i = 0; i < 20; ++i) {

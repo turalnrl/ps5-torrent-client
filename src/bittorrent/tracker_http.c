@@ -173,7 +173,7 @@ int ps5tc_tracker_http_parse_response(
             copy_failure(&value, failure_reason, failure_reason_capacity);
             have_failure = 1;
         } else if ((key.len == 8 && memcmp(key.ptr, "interval", 8) == 0) ||
-                   (key.len == 11 && memcmp(key.ptr, "min interval", 11) == 0) ||
+                   (key.len == 12 && memcmp(key.ptr, "min interval", 12) == 0) ||
                    (key.len == 8 && memcmp(key.ptr, "complete", 8) == 0) ||
                    (key.len == 10 && memcmp(key.ptr, "incomplete", 10) == 0)) {
             size_t start;
@@ -185,7 +185,7 @@ int ps5tc_tracker_http_parse_response(
             ++pos;
             if (key.len == 8 && memcmp(key.ptr, "interval", 8) == 0) {
                 parsed.interval = (uint32_t)number; have_interval = 1;
-            } else if (key.len == 11) parsed.min_interval = (uint32_t)number;
+            } else if (key.len == 12) parsed.min_interval = (uint32_t)number;
             else if (key.len == 8) parsed.complete = (uint32_t)number;
             else parsed.incomplete = (uint32_t)number;
         } else if (key.len == 5 && memcmp(key.ptr, "peers", 5) == 0) {

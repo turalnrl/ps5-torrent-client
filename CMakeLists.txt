@@ -16,6 +16,7 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/tracker_http.c
     src/bittorrent/tracker_transport.c
     src/bittorrent/peer_wire.c
+    src/bittorrent/peer_transport.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -84,6 +85,10 @@ if(PS5TC_BUILD_TESTS)
     add_executable(ps5tc_peer_wire_tests tests/test_peer_wire.c)
     target_link_libraries(ps5tc_peer_wire_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_wire_tests COMMAND ps5tc_peer_wire_tests)
+
+    add_executable(ps5tc_peer_transport_tests tests/test_peer_transport.c)
+    target_link_libraries(ps5tc_peer_transport_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_transport_tests COMMAND ps5tc_peer_transport_tests)
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test

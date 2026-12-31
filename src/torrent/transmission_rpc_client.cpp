@@ -236,7 +236,7 @@ nlohmann::json TransmissionRpcClient::add_torrent_file(
     }
     file.seekg(0, std::ios::beg);
 
-    std::string contents(static_cast<std::size_t>(file_size), '\\0');
+    std::string contents(static_cast<std::size_t>(file_size), '\0');
     file.read(contents.data(), static_cast<std::streamsize>(contents.size()));
     if (!file) throw std::runtime_error("Unable to read complete .torrent file");
 

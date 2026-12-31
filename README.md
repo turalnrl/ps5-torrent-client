@@ -24,7 +24,7 @@ A native homebrew torrent-client project for PS5, with an Azerbaijani-first mana
 - `src/ui`: UI resources and localization
 - `tests`: portable unit tests
 
-Transmission is the intended torrent engine, but it is not vendored or linked yet. The first milestone is a portable C++ core and testable interfaces; PS5-specific platform integration follows after the toolchain and SDK are confirmed.
+Transmission 4.1+ currently exists as an optional portable RPC client/adapter that connects to an already-running daemon; it is not built or embedded for PS5. See [the PS5 native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md) before treating any code as console-ready.
 
 ## Portable development build
 

@@ -36,6 +36,17 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+## Current implementation
+
+- Transmission 4.1+ JSON-RPC 2.0 HTTP client (optional CMake feature)
+- HTTP 409 session-ID challenge and retry
+- Magnet link submission
+- Local .torrent metadata upload through base64 metainfo
+- Torrent listing, start, stop and remove operations
+- Adapter mapping Transmission status, progress, byte counts and transfer rates to the app model
+
+See [Transmission RPC setup](docs/TRANSMISSION_RPC.md).
+
 ## PS5 build status
 
 A standard desktop build is **not** a PS5 build. A PS5 target requires a compatible homebrew SDK/toolchain, platform libraries, packaging tools and runtime validation on the target firmware. No compatibility claim is made for firmware 14.42 until tested.

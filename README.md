@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange and a peer-wire message codec for control, HAVE, BITFIELD, REQUEST, PIECE and CANCEL frames are implemented. Concrete PS5 networking, peer-wire session handling, piece transfer and storage are not implemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange and a peer-wire message codec for control, HAVE, BITFIELD, REQUEST, PIECE and CANCEL frames, and a peer-session state handler for choke/interest state, piece availability and incoming request/piece events are implemented. Concrete PS5 networking, peer-wire session handling, piece transfer and storage are not implemented.
 
 ## Planned features
 
@@ -52,6 +52,7 @@ ctest --test-dir build --output-on-failure
 - Callback-based TCP peer-handshake exchange with partial-send/partial-receive handling and guaranteed socket close after successful connect
 - Peer-wire frame parser for keep-alive, control, HAVE, BITFIELD, REQUEST, PIECE and CANCEL messages
 - Encoders for control, HAVE, REQUEST and CANCEL messages, with request block-length validation
+- Peer-session state tracking for choke/interest flags, MSB-first piece bitmaps, HAVE/BITFIELD updates and request/cancel/piece events
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.
@@ -60,7 +61,7 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 
 - Concrete HTTP/HTTPS and TCP socket adapters for the PS5 platform
 - Tracker UDP announce
-- Peer-wire session state machine and message exchange over connected sockets
+- Full peer-wire session loop over connected sockets, request scheduling and upload/download coordination
 - Magnet metadata exchange (BEP 9)
 - Peer scheduling, piece selection and SHA-1 piece verification
 - Safe multi-file path creation and disk I/O
@@ -89,9 +90,10 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 7. [x] Tracker HTTP announce URL/response foundations and callback contract
 8. [x] Peer handshake framing and callback-based TCP handshake exchange
 9. [x] Peer-wire message frame parsing and common message encoders
-10. [ ] Peer-wire session state machine, piece scheduling, verification and disk I/O
-11. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
-12. [ ] Persistent state, local HTTP API and Azerbaijani UI
+10. [x] Peer-session state and incoming message event handling
+11. [ ] Full socket-driven session loop, piece scheduling, verification and disk I/O
+12. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
+13. [ ] Persistent state, local HTTP API and Azerbaijani UI
 
 ## License
 

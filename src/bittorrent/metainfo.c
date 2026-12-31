@@ -131,7 +131,7 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
             out->piece_length=(uint64_t)iv; have_piece=1;
         } else if(key_is(d,key,"pieces")) {
             if(parse_string(&p,&val)!=0 || ((val.end-val.start)%20)!=0) return -1;
-            out->piece_count=(val.end-val.start)/20; have_pieces=1;
+            out->piece_count=(val.end-val.start)/20; out->piece_hashes=d+val.start; have_pieces=1;
         } else if(key_is(d,key,"length")) {
             if(parse_integer(&p,&iv)!=0 || iv<0) return -1;
             out->total_length=(uint64_t)iv; have_size=1;
@@ -179,6 +179,17 @@ int ps5tc_metainfo_parse(const uint8_t *data, size_t size, ps5tc_metainfo *out) 
     if(p.pos>=size || data[p.pos++]!='e' || p.pos!=size || !found) return -1;
     if(parse_info(data,top,out)) return -1;
     sha1(data+top.start,top.end-top.start,out->info_hash);
+    return 0;
+}
+
+void ps5tc_sha1_digest(const uint8_t *data, size_t size, uint8_t out[20]) {
+    if (!data || !out) return;
+    sha1(data, size, out);
+}
+
+int ps5tc_metainfo_piece_hash(const ps5tc_metainfo *info, uint64_t piece_index, uint8_t out[20]) {
+    if (!info || !out || !info->piece_hashes || piece_index >= info->piece_count) return -1;
+    memcpy(out, info->piece_hashes + (size_t)piece_index * PS5TC_INFO_HASH_SIZE, PS5TC_INFO_HASH_SIZE);
     return 0;
 }
 

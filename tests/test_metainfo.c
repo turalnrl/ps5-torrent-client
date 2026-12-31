@@ -18,6 +18,17 @@ int main(void) {
     assert(ps5tc_metainfo_parse(torrent,sizeof(torrent),&m)==0);
     assert(strcmp(m.name,"x")==0);
     assert(m.total_length==1 && m.piece_length==1 && m.piece_count==1);
+    { unsigned char piece_hash[20];
+      assert(ps5tc_metainfo_piece_hash(&m,0,piece_hash)==0);
+      assert(piece_hash[0]==0 && piece_hash[19]==0);
+      assert(ps5tc_metainfo_piece_hash(&m,1,piece_hash)!=0);
+    }
+    { unsigned char digest[20]; char digest_hex[41];
+      static const unsigned char abc[]={'a','b','c'};
+      ps5tc_sha1_digest(abc,sizeof(abc),digest);
+      ps5tc_info_hash_hex(digest,digest_hex);
+      assert(strcmp(digest_hex,"a9993e364706816aba3e25717850c26c9cd0d89d")==0);
+    }
     ps5tc_info_hash_hex(m.info_hash,hex);
     assert(strcmp(hex,"29a1a44920a1e2be8c20f57309ec614f176e814f")==0);
     assert(ps5tc_metainfo_parse(torrent,sizeof(torrent)-1,&m)!=0);

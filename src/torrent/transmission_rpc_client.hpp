@@ -29,9 +29,9 @@ public:
     nlohmann::json add_torrent_file(const std::string& file_path,
                                     const std::string& download_directory);
     nlohmann::json list_torrents();
-    nlohmann::json start_torrent(std::int64_t id);
-    nlohmann::json stop_torrent(std::int64_t id);
-    nlohmann::json remove_torrent(std::int64_t id, bool delete_local_data);
+    nlohmann::json start_torrent(const std::string& id);
+    nlohmann::json stop_torrent(const std::string& id);
+    nlohmann::json remove_torrent(const std::string& id, bool delete_local_data);
 
 private:
     struct HttpResponse {

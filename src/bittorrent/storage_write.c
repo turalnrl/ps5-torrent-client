@@ -37,6 +37,8 @@ int ps5tc_storage_write_range(const ps5tc_storage_file *files, size_t file_count
         }
         wrote = 1;
     }
-    if (spans != local) free(spans);
+    if (spans != local) {
+        free(spans);
+    }
     return 0;
 }

@@ -12,6 +12,7 @@ option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client"
 # Portable C BitTorrent core: deliberately independent of C++ and external libraries.
 add_library(ps5tc_bittorrent STATIC
     src/bittorrent/metainfo.c
+    src/bittorrent/magnet.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -64,6 +65,10 @@ if(PS5TC_BUILD_TESTS)
     add_executable(ps5tc_metainfo_tests tests/test_metainfo.c)
     target_link_libraries(ps5tc_metainfo_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_metainfo_tests COMMAND ps5tc_metainfo_tests)
+
+    add_executable(ps5tc_magnet_tests tests/test_magnet.c)
+    target_link_libraries(ps5tc_magnet_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_magnet_tests COMMAND ps5tc_magnet_tests)
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test

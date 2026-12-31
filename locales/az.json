@@ -1,0 +1,17 @@
+{
+  "app_name": "PS5 Torrent",
+  "downloads": "Yükləmələr",
+  "add_torrent": "Torrent əlavə et",
+  "add_magnet": "Magnet link əlavə et",
+  "pause": "Dayandır",
+  "resume": "Davam et",
+  "remove": "Sil",
+  "download_speed": "Yükləmə sürəti",
+  "upload_speed": "Göndərmə sürəti",
+  "download_location": "Yükləmə qovluğu",
+  "status_queued": "Növbədə",
+  "status_downloading": "Yüklənir",
+  "status_paused": "Dayandırılıb",
+  "status_completed": "Tamamlandı",
+  "status_error": "Xəta"
+}

@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** initial scaffold. This repository does not yet contain a working PS5 PKG. Native PS5 compilation and runtime compatibility must be verified against the target console firmware and an appropriate PS5 homebrew SDK/toolchain.
+> **Development status:** initial native implementation. This repository does not yet contain a working PS5 title package. The C BitTorrent core currently parses BitTorrent v1 metainfo and computes the exact SHA-1 info-hash; peer networking and piece transfer are not implemented yet.
 
 ## Planned features
 
@@ -18,18 +18,19 @@ A native homebrew torrent-client project for PS5, with an Azerbaijani-first mana
 ## Architecture
 
 - `src/app`: application entry point and lifecycle
-- `src/torrent`: portable torrent-engine abstraction and Transmission RPC adapter
+- `src/bittorrent`: portable C BitTorrent protocol core
+- `src/torrent`: existing portable torrent-manager abstraction and optional Transmission RPC adapter
 - `platform/ps5`: C-only native-title feasibility probe
 - `src/network`: local HTTP management API
 - `src/storage`: settings and download-path handling
 - `src/ui`: UI resources and localization
 - `tests`: portable unit tests
 
-Transmission 4.1+ currently exists as an optional portable RPC client/adapter that connects to an already-running daemon; it is not built or embedded for PS5. See [the PS5 native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md) before treating any code as console-ready.
+The Transmission 4.1+ adapter connects to an already-running daemon; it is not the native PS5 engine. The new C core is designed to avoid a C++ runtime dependency in the first native porting stage.
 
 ## Portable development build
 
-Requirements: CMake 3.20+ and a C++17 compiler.
+Requirements: CMake 3.20+ and a C/C++ compiler.
 
 ```sh
 cmake -S . -B build -DPS5TC_BUILD_TESTS=ON
@@ -39,18 +40,25 @@ ctest --test-dir build --output-on-failure
 
 ## Current implementation
 
-- Transmission 4.1+ JSON-RPC 2.0 HTTP client (optional CMake feature)
-- HTTP 409 session-ID challenge and retry
-- Magnet link submission
-- Local .torrent metadata upload through base64 metainfo
-- Torrent listing, start, stop and remove operations
-- Adapter mapping Transmission status, progress, byte counts and transfer rates to the app model
+- C bencode parser for BitTorrent v1 metainfo
+- Extracts single-file and multi-file torrent names and total lengths
+- Reads piece length and piece-hash count
+- Computes SHA-1 over the exact encoded `info` dictionary (the BitTorrent info-hash)
+- Portable unit test target for metainfo parsing
+- Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
-See [Transmission RPC setup](docs/TRANSMISSION_RPC.md).
+## Not implemented yet
+
+- Magnet URI parsing and base32 info-hash decoding
+- Tracker HTTP/UDP announce
+- Peer handshake and peer-wire protocol
+- Magnet metadata exchange (BEP 9)
+- Piece scheduling, SHA-1 piece verification and disk I/O
+- DHT (BEP 5), µTP, encryption and BitTorrent v2
 
 ## PS5 build status
 
-A standard desktop build is **not** a PS5 build. A PS5 target requires a compatible homebrew SDK/toolchain, platform libraries, packaging tools and runtime validation on the target firmware. No compatibility claim is made for firmware 14.42 until tested.
+A standard desktop build is **not** a PS5 build. A PS5 target requires a compatible homebrew SDK/toolchain, platform libraries, packaging tools and runtime validation on the target firmware. Kstuff support alone does not prove native-title compatibility. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md).
 
 ## Security notes
 
@@ -63,12 +71,14 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 
 1. [x] Initial repository scaffold
 2. [x] Torrent engine interface and lifecycle
-3. [x] Portable Transmission 4.1+ RPC adapter
+3. [x] Portable Transmission RPC adapter (desktop development only)
 4. [x] PS5 native SDK feasibility assessment and C entry probe
-5. [ ] Build and launch minimal native title on firmware 14.42
-6. [ ] Select/port a PS5-compatible torrent engine
-7. [ ] Local HTTP API and Azerbaijani management UI
-8. [ ] Persistent storage, title-folder packaging and runtime tests
+5. [x] BitTorrent v1 metainfo parser and info-hash
+6. [ ] Magnet URI parser and base32 info-hash
+7. [ ] Tracker announce and peer discovery
+8. [ ] Peer-wire protocol and piece transfer
+9. [ ] Persistent state, local HTTP API and Azerbaijani UI
+10. [ ] Build and validate native title on firmware 14.42
 
 ## License
 

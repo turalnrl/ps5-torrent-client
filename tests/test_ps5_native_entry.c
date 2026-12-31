@@ -1,10 +1,6 @@
-#include <assert.h>
-
-/* The real platform entry point is intentionally minimal at this stage. */
-int main(void);
+int ps5tc_native_entry_probe(void);
 
 int main(void)
 {
-    assert(main == main);
-    return 0;
+    return ps5tc_native_entry_probe();
 }

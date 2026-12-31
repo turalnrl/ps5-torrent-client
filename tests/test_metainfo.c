@@ -19,7 +19,7 @@ int main(void) {
     assert(strcmp(m.name,"x")==0);
     assert(m.total_length==1 && m.piece_length==1 && m.piece_count==1);
     ps5tc_info_hash_hex(m.info_hash,hex);
-    assert(strlen(hex)==40);
+    assert(strcmp(hex,"29a1a44920a1e2be8c20f57309ec614f176e814f")==0);
     assert(ps5tc_metainfo_parse(torrent,sizeof(torrent)-1,&m)!=0);
     puts("metainfo parser tests passed");
     return 0;

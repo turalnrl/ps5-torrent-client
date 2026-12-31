@@ -71,7 +71,7 @@ int main(void)
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 0);
 
-    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 65536,
+    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 73728,
                                         16384, requested, completed, 0) == -1);
     puts("request scheduler tests passed");
     return 0;

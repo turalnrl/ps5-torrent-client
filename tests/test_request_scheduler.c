@@ -32,7 +32,7 @@ int main(void)
     peers[0].peer_choking = 0;
     peers[1].peer_choking = 0;
 
-    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 65536,
+    assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 81920,
                                         16384, requested, completed,
                                         sizeof(requested)) == 0);
 

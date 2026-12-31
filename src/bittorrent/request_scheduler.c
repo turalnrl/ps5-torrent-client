@@ -1,4 +1,5 @@
 #include "request_scheduler.h"
+#include "piece_assembler.h"
 
 #include <string.h>
 

@@ -87,9 +87,3 @@ int ps5tc_magnet_parse(const char *uri, uint8_t info_hash[20],
     }
     return found ? 0 : -1;
 }
-void ps5tc_info_hash_hex(const uint8_t hash[20], char out[41]) {
-    static const char h[]="0123456789abcdef"; size_t i;
-    if(!hash||!out)return;
-    for(i=0;i<20;i++){out[i*2]=h[hash[i]>>4];out[i*2+1]=h[hash[i]&15];}
-    out[40]='\0';
-}

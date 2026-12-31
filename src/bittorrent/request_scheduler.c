@@ -154,6 +154,7 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
 
     for (piece = 0; piece < s->piece_count; ++piece) {
         uint32_t block;
+        uint32_t candidate_block = 0;
         size_t availability = 0;
         size_t peer_index = 0;
         int have_block = 0;
@@ -186,7 +187,7 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
             }
             if (!bit_get(s->requested_bitmap, slot) &&
                 !bit_get(s->completed_bitmap, slot)) {
-                selected_block = block;
+                candidate_block = block;
                 have_block = 1;
                 break;
             }
@@ -198,7 +199,7 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
             found = 1;
             best_availability = availability;
             selected_piece = piece;
-            selected_block = selected_block;
+            selected_block = candidate_block;
             selected_peer = peer_index;
         }
     }

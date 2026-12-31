@@ -228,12 +228,17 @@ nlohmann::json TransmissionRpcClient::add_torrent_file(
     std::ifstream file(file_path, std::ios::binary);
     if (!file) throw std::runtime_error("Unable to open .torrent file");
 
-    const std::string contents((std::istreambuf_iterator<char>(file)),
-                               std::istreambuf_iterator<char>());
-    constexpr std::size_t max_torrent_file_size = 16U * 1024U * 1024U;
-    if (contents.empty() || contents.size() > max_torrent_file_size) {
+    constexpr std::streamoff max_torrent_file_size = 16LL * 1024LL * 1024LL;
+    file.seekg(0, std::ios::end);
+    const auto file_size = file.tellg();
+    if (file_size <= 0 || file_size > max_torrent_file_size) {
         throw std::runtime_error(".torrent file is empty or exceeds 16 MiB");
     }
+    file.seekg(0, std::ios::beg);
+
+    std::string contents(static_cast<std::size_t>(file_size), '\\0');
+    file.read(contents.data(), static_cast<std::streamsize>(contents.size()));
+    if (!file) throw std::runtime_error("Unable to read complete .torrent file");
 
     return call("torrent_add", {
         {"metainfo", base64_encode(contents)},

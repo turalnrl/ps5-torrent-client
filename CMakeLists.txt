@@ -9,20 +9,30 @@ project(ps5_torrent_client
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
 option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
 
+# Portable C BitTorrent core: deliberately independent of C++ and external libraries.
+add_library(ps5tc_bittorrent STATIC
+    src/bittorrent/metainfo.c
+)
+target_include_directories(ps5tc_bittorrent PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
+)
+if(MSVC)
+    target_compile_options(ps5tc_bittorrent PRIVATE /W4)
+else()
+    target_compile_options(ps5tc_bittorrent PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
 add_library(ps5tc_core
     src/torrent/torrent_manager.cpp
 )
-
 target_include_directories(ps5tc_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-
 target_compile_features(ps5tc_core PUBLIC cxx_std_17)
 
 if(PS5TC_WITH_TRANSMISSION_RPC)
     find_package(CURL REQUIRED)
     find_package(nlohmann_json 3.11 REQUIRED)
-
     target_sources(ps5tc_core PRIVATE
         src/torrent/transmission_rpc_client.cpp
         src/torrent/transmission_engine.cpp
@@ -47,16 +57,15 @@ target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
 
 if(PS5TC_BUILD_TESTS)
     enable_testing()
-    add_executable(ps5tc_core_tests
-        tests/test_torrent_manager.cpp
-    )
+    add_executable(ps5tc_core_tests tests/test_torrent_manager.cpp)
     target_link_libraries(ps5tc_core_tests PRIVATE ps5tc_core)
     add_test(NAME ps5tc_core_tests COMMAND ps5tc_core_tests)
-endif()
 
-# Host-side smoke test for the C-only native-title entry point.
-# This is not a PS5 cross-build or firmware-compatibility test.
-if(PS5TC_BUILD_TESTS)
+    add_executable(ps5tc_metainfo_tests tests/test_metainfo.c)
+    target_link_libraries(ps5tc_metainfo_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_metainfo_tests COMMAND ps5tc_metainfo_tests)
+
+    # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test
         tests/test_ps5_native_entry.c
         platform/ps5/native_main.c
@@ -64,6 +73,5 @@ if(PS5TC_BUILD_TESTS)
     target_compile_definitions(ps5tc_ps5_native_probe_test PRIVATE
         PS5TC_NATIVE_ENTRY_TEST=1
     )
-    add_test(NAME ps5tc_ps5_native_probe_test
-             COMMAND ps5tc_ps5_native_probe_test)
+    add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
 endif()

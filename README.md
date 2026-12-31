@@ -1,0 +1,62 @@
+# PS5 Torrent Client
+
+A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
+
+> **Development status:** initial scaffold. This repository does not yet contain a working PS5 PKG. Native PS5 compilation and runtime compatibility must be verified against the target console firmware and an appropriate PS5 homebrew SDK/toolchain.
+
+## Planned features
+
+- Add torrents from `.torrent` files and magnet links
+- Multiple simultaneous downloads
+- List, progress, download/upload speed and peer information
+- Pause, resume and remove tasks
+- Select download location
+- Azerbaijani interface
+- HTTP-based management UI for a phone or computer on the local network
+- Persistent settings and download state
+
+## Architecture
+
+- `src/app`: application entry point and lifecycle
+- `src/torrent`: torrent-engine abstraction; Transmission adapter will be implemented here
+- `src/network`: local HTTP management API
+- `src/storage`: settings and download-path handling
+- `src/ui`: UI resources and localization
+- `tests`: portable unit tests
+
+Transmission is the intended torrent engine, but it is not vendored or linked yet. The first milestone is a portable C++ core and testable interfaces; PS5-specific platform integration follows after the toolchain and SDK are confirmed.
+
+## Portable development build
+
+Requirements: CMake 3.20+ and a C++17 compiler.
+
+```sh
+cmake -S . -B build -DPS5TC_BUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+## PS5 build status
+
+A standard desktop build is **not** a PS5 build. A PS5 target requires a compatible homebrew SDK/toolchain, platform libraries, packaging tools and runtime validation on the target firmware. No compatibility claim is made for firmware 14.42 until tested.
+
+## Security notes
+
+- The management server is intended for a trusted local network.
+- Do not expose it directly to the public internet.
+- Authentication, request validation and safe path handling are required before enabling remote management.
+- Only download content you have the right to access and distribute.
+
+## Roadmap
+
+1. [x] Initial repository scaffold
+2. [ ] Torrent engine interface and lifecycle
+3. [ ] Transmission adapter
+4. [ ] Local HTTP API
+5. [ ] Azerbaijani management UI
+6. [ ] PS5 platform layer and PKG packaging
+7. [ ] Runtime testing on target firmware
+
+## License
+
+License to be selected before distributing binaries or incorporating third-party components.

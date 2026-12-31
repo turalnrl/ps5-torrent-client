@@ -49,7 +49,7 @@ ctest --test-dir build --output-on-failure
 
 ## Not implemented yet
 
-- Magnet URI parsing and base32 info-hash decoding
+- Magnet URI parsing for hexadecimal and Base32 btih info-hash decoding
 - Tracker HTTP/UDP announce
 - Peer handshake and peer-wire protocol
 - Magnet metadata exchange (BEP 9)

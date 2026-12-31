@@ -115,47 +115,52 @@ static void sha1(const uint8_t *data, size_t len, uint8_t out[20]) {
 }
 
 static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
-    parser p={d,info.end,info.start,0}; int have_name=0,have_piece=0,have_pieces=0,have_size=0;
-    while(p.pos<info.end && d[p.pos]!='e') {
-        span key,val; int64_t iv;
-        if(parse_string(&p,&key)) return -1;
+    parser p;
+    int have_name=0, have_piece=0, have_pieces=0, have_size=0;
+    p.data=d; p.size=info.end; p.pos=info.start; p.depth=0;
+    if(p.pos>=p.size || d[p.pos++]!='d') return -1;
+    while(p.pos<p.size && d[p.pos]!='e') {
+        span key, val;
+        int64_t iv;
+        if(parse_string(&p,&key)!=0) return -1;
         if(key_is(d,key,"name") || key_is(d,key,"name.utf-8")) {
-            if(parse_string(&p,&val)) return -1;
+            if(parse_string(&p,&val)!=0) return -1;
             if(!have_name && copy_name(d,val,out->name)==0) have_name=1;
         } else if(key_is(d,key,"piece length")) {
-            if(parse_integer(&p,&iv)||iv<=0) return -1;
+            if(parse_integer(&p,&iv)!=0 || iv<=0) return -1;
             out->piece_length=(uint64_t)iv; have_piece=1;
         } else if(key_is(d,key,"pieces")) {
-            if(parse_string(&p,&val)||(val.end-val.start)%20) return -1;
+            if(parse_string(&p,&val)!=0 || ((val.end-val.start)%20)!=0) return -1;
             out->piece_count=(val.end-val.start)/20; have_pieces=1;
         } else if(key_is(d,key,"length")) {
-            if(parse_integer(&p,&iv)||iv<0) return -1;
+            if(parse_integer(&p,&iv)!=0 || iv<0) return -1;
             out->total_length=(uint64_t)iv; have_size=1;
         } else if(key_is(d,key,"files")) {
-            span list; parser q=p;
-            if(skip_value(&p,&list)) return -1;
-            if(d[list.start]!='l') return -1;
-            q.data=d;q.size=list.end;q.pos=list.start+1;q.depth=0;
-            out->is_multi_file=1;out->total_length=0;
+            span list; parser q;
+            if(skip_value(&p,&list)!=0 || d[list.start]!='l') return -1;
+            q.data=d; q.size=list.end; q.pos=list.start+1; q.depth=0;
+            out->is_multi_file=1; out->total_length=0;
             while(q.pos<list.end && d[q.pos]!='e') {
-                span file; int found=0; parser f;
-                if(skip_value(&q,&file)||d[file.start]!='d') return -1;
-                f.data=d;f.size=file.end;f.pos=file.start+1;f.depth=0;
-                while(f.pos<file.end && d[f.pos]!='e') {
+                span file; int found=0; parser fp;
+                if(skip_value(&q,&file)!=0 || d[file.start]!='d') return -1;
+                fp.data=d; fp.size=file.end; fp.pos=file.start+1; fp.depth=0;
+                while(fp.pos<file.end && d[fp.pos]!='e') {
                     span fk; int64_t fv;
-                    if(parse_string(&f,&fk)) return -1;
-                    if(key_is(d,fk,"length")) {if(parse_integer(&f,&fv)||fv<0)return -1;if(UINT64_MAX-out->total_length<(uint64_t)fv)return -1;out->total_length+=(uint64_t)fv;found=1;}
-                    else if(skip_value(&f,NULL)) return -1;
+                    if(parse_string(&fp,&fk)!=0) return -1;
+                    if(key_is(d,fk,"length")) {
+                        if(parse_integer(&fp,&fv)!=0 || fv<0 ||
+                           UINT64_MAX-out->total_length<(uint64_t)fv) return -1;
+                        out->total_length+=(uint64_t)fv; found=1;
+                    } else if(skip_value(&fp,NULL)!=0) return -1;
                 }
-                if(!found) return -1;
-                if(f.pos>=file.end || d[f.pos++]!='e') return -1;
+                if(!found || fp.pos>=file.end || d[fp.pos++]!='e') return -1;
             }
             if(q.pos>=list.end || d[q.pos++]!='e') return -1;
             have_size=1;
-        } else if(skip_value(&p,NULL)) return -1;
+        } else if(skip_value(&p,NULL)!=0) return -1;
     }
     if(p.pos>=info.end || d[p.pos++]!='e') return -1;
-    return have_name&&have_piece&&have_pieces&&have_size ? 0 : -1;
+    return (have_name && have_piece && have_pieces && have_size) ? 0 : -1;
 }
 
 int ps5tc_metainfo_parse(const uint8_t *data, size_t size, ps5tc_metainfo *out) {

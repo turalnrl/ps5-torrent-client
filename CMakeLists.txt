@@ -1,12 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(ps5_torrent_client
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "PS5 homebrew torrent client"
     LANGUAGES CXX
 )
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
+option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
 
 add_library(ps5tc_core
     src/torrent/torrent_manager.cpp
@@ -17,6 +18,20 @@ target_include_directories(ps5tc_core PUBLIC
 )
 
 target_compile_features(ps5tc_core PUBLIC cxx_std_17)
+
+if(PS5TC_WITH_TRANSMISSION_RPC)
+    find_package(CURL REQUIRED)
+    find_package(nlohmann_json 3.11 REQUIRED)
+
+    target_sources(ps5tc_core PRIVATE
+        src/torrent/transmission_rpc_client.cpp
+    )
+    target_link_libraries(ps5tc_core PUBLIC
+        CURL::libcurl
+        nlohmann_json::nlohmann_json
+    )
+    target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_TRANSMISSION_RPC=1)
+endif()
 
 if(MSVC)
     target_compile_options(ps5tc_core PRIVATE /W4 /permissive-)

@@ -251,16 +251,16 @@ nlohmann::json TransmissionRpcClient::list_torrents() {
     });
 }
 
-nlohmann::json TransmissionRpcClient::start_torrent(std::int64_t id) {
+nlohmann::json TransmissionRpcClient::start_torrent(const std::string& id) {
     return call("torrent_start", {{"ids", {id}}});
 }
 
-nlohmann::json TransmissionRpcClient::stop_torrent(std::int64_t id) {
+nlohmann::json TransmissionRpcClient::stop_torrent(const std::string& id) {
     return call("torrent_stop", {{"ids", {id}}});
 }
 
 nlohmann::json TransmissionRpcClient::remove_torrent(
-    std::int64_t id, bool delete_local_data) {
+    const std::string& id, bool delete_local_data) {
     return call("torrent_remove", {
         {"ids", {id}},
         {"delete_local_data", delete_local_data}

@@ -1,0 +1,13 @@
+/build/
+/cmake-build-*/
+/out/
+/dist/
+*.o
+*.a
+*.so
+*.elf
+*.pkg
+*.log
+.DS_Store
+.vscode/
+.idea/

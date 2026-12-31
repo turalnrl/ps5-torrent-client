@@ -25,6 +25,7 @@ if(PS5TC_WITH_TRANSMISSION_RPC)
 
     target_sources(ps5tc_core PRIVATE
         src/torrent/transmission_rpc_client.cpp
+        src/torrent/transmission_engine.cpp
     )
     target_link_libraries(ps5tc_core PUBLIC
         CURL::libcurl

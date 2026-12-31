@@ -51,8 +51,8 @@ std::size_t read_header(char* data, std::size_t size, std::size_t count, void* u
         std::transform(name.begin(), name.end(), name.begin(),
                        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         if (name == "x-transmission-session-id") {
-            auto* response = static_cast<TransmissionRpcClient::HttpResponse*>(user_data);
-            response->transmission_session_id = trim(line.substr(separator + 1));
+            auto* session_id = static_cast<std::string*>(user_data);
+            *session_id = trim(line.substr(separator + 1));
         }
     }
     return bytes;
@@ -128,7 +128,7 @@ TransmissionRpcClient::HttpResponse TransmissionRpcClient::post_json(
     curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, write_body);
     curl_easy_setopt(handle, CURLOPT_WRITEDATA, &response.body);
     curl_easy_setopt(handle, CURLOPT_HEADERFUNCTION, read_header);
-    curl_easy_setopt(handle, CURLOPT_HEADERDATA, &response);
+    curl_easy_setopt(handle, CURLOPT_HEADERDATA, &response.transmission_session_id);
     curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT_MS, config_.timeout_ms);
     curl_easy_setopt(handle, CURLOPT_TIMEOUT_MS, config_.timeout_ms);
     curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);

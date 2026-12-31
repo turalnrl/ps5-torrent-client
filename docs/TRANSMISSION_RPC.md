@@ -28,7 +28,7 @@ The client handles the X-Transmission-Session-Id HTTP 409 challenge and retries 
 
 ## Important platform limitation
 
-This is a desktop-portable RPC adapter that connects to an already-running Transmission daemon; it does not build, launch, or embed the daemon yet. It is not a PS5-native Transmission daemon. The PS5 build still needs a compatible SDK/toolchain, libcurl and JSON dependency ports, and a tested daemon/runtime strategy. No PS5 firmware 14.42 compatibility is claimed until built and tested on the console.
+This is a portable development-side RPC adapter that connects to an already-running Transmission daemon; it does not build, launch, or embed the daemon. It is not a PS5-native Transmission daemon. The separate native-title feasibility assessment is in [PS5_NATIVE_FEASIBILITY.md](PS5_NATIVE_FEASIBILITY.md). The PS5 build still needs a compatible SDK/toolchain, libcurl and JSON dependency ports, and a tested daemon/runtime strategy. No PS5 firmware 14.42 compatibility is claimed until built and tested on the console.
 
 ## Security
 

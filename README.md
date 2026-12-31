@@ -98,3 +98,8 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 ## License
 
 License to be selected before distributing binaries or incorporating third-party components.
+
+
+### Piece block assembly
+
+The portable BitTorrent core now includes a caller-buffer-backed piece assembler. It accepts out-of-order fixed-size blocks (including a shorter final block), rejects duplicate or misaligned blocks, and verifies the complete piece against its expected SHA-1 digest. On hash mismatch it clears block tracking so the piece can be downloaded again. Piece hashes are exposed by the metainfo parser through an accessor; the original `.torrent` byte buffer must remain alive while the parsed metainfo object is used. This remains a protocol/core component: disk persistence, request scheduling, peer choking policy, and a real socket-driven download loop are not yet implemented.

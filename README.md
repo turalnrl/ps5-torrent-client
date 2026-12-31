@@ -18,7 +18,8 @@ A native homebrew torrent-client project for PS5, with an Azerbaijani-first mana
 ## Architecture
 
 - `src/app`: application entry point and lifecycle
-- `src/torrent`: torrent-engine abstraction; Transmission adapter will be implemented here
+- `src/torrent`: portable torrent-engine abstraction and Transmission RPC adapter
+- `platform/ps5`: C-only native-title feasibility probe
 - `src/network`: local HTTP management API
 - `src/storage`: settings and download-path handling
 - `src/ui`: UI resources and localization
@@ -61,12 +62,13 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 ## Roadmap
 
 1. [x] Initial repository scaffold
-2. [ ] Torrent engine interface and lifecycle
-3. [ ] Transmission adapter
-4. [ ] Local HTTP API
-5. [ ] Azerbaijani management UI
-6. [ ] PS5 platform layer and PKG packaging
-7. [ ] Runtime testing on target firmware
+2. [x] Torrent engine interface and lifecycle
+3. [x] Portable Transmission 4.1+ RPC adapter
+4. [x] PS5 native SDK feasibility assessment and C entry probe
+5. [ ] Build and launch minimal native title on firmware 14.42
+6. [ ] Select/port a PS5-compatible torrent engine
+7. [ ] Local HTTP API and Azerbaijani management UI
+8. [ ] Persistent storage, title-folder packaging and runtime tests
 
 ## License
 

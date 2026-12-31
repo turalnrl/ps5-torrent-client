@@ -230,7 +230,7 @@ nlohmann::json TransmissionRpcClient::add_torrent_file(
 
     constexpr std::streamoff max_torrent_file_size = 16LL * 1024LL * 1024LL;
     file.seekg(0, std::ios::end);
-    const auto file_size = file.tellg();
+    const auto file_size = static_cast<std::streamoff>(file.tellg());
     if (file_size <= 0 || file_size > max_torrent_file_size) {
         throw std::runtime_error(".torrent file is empty or exceeds 16 MiB");
     }

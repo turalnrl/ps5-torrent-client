@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = read("../index.html");
+const css = read("../styles.css");
+const app = read("../app.js");
+const mockSource = read("../mock-data.js");
+const locale = JSON.parse(read("../../../../locales/az.json"));
+
+for (const id of ["downloads-screen", "add-screen", "download-list", "torrent-file", "magnet-uri", "start-download"]) {
+  assert.match(html, new RegExp('id="' + id + '"'), "Missing UI element: " + id);
+}
+assert.match(css, /@media\(min-width:1600px\)/, "Missing large TV layout");
+assert.match(css, /@media\(max-width:600px\)/, "Missing phone layout");
+assert.match(app, /ArrowRight/);
+assert.match(app, /ArrowLeft/);
+assert.match(app, /ArrowDown/);
+assert.match(app, /ArrowUp/);
+assert.match(app, /startDownload/);
+assert.ok(locale.downloads && locale.add_torrent && locale.start_download, "Required Azerbaijani locale strings are missing");
+
+const context = { window: {} };
+vm.runInNewContext(mockSource, context);
+assert.equal(context.window.PS5TC_MOCK.downloads.length, 3);
+assert.equal(context.window.PS5TC_MOCK.summary.percent, 68);
+console.log("UI validation passed: screens, responsive breakpoints, controller keys, locale and mock data.");

@@ -34,7 +34,10 @@
   function renderDownloads() {
     const data = window.PS5TC_MOCK || { downloads: [], summary: {} };
     const summary = data.summary || {};
-    const percent = Math.max(0, Math.min(100, Number(summary.percent ?? 0)));\n    $("#overall-percent").innerHTML = percent + "<span>%</span>";\n    $(".ring-value").style.strokeDashoffset = String(477.5 * (1 - percent / 100));\n    $(".progress-ring").setAttribute("aria-label", "Ümumi yükləmə " + percent + " faiz");
+    const percent = Math.max(0, Math.min(100, Number(summary.percent ?? 0)));
+    $("#overall-percent").innerHTML = percent + "<span>%</span>";
+    $(".ring-value").style.strokeDashoffset = String(477.5 * (1 - percent / 100));
+    $(".progress-ring").setAttribute("aria-label", "Ümumi yükləmə " + percent + " faiz");
     $("#active-count").textContent = summary.active ?? 0;
     $("#total-size").innerHTML = (summary.downloaded || "0 GB").replace(" GB", ' <small>GB</small>');
     $("#download-speed").innerHTML = (summary.downloadSpeed || "0 MB/s").replace(" MB/s", ' <em>MB/s</em>');

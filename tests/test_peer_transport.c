@@ -122,6 +122,8 @@ int main(void) {
     assert(f.closed == 1);
 
     memset(&f, 0, sizeof(f));
+    assert(ps5tc_peer_handshake_build(hash, expected_remote,
+                                      expected_reserved, f.incoming) == 0);
     assert(ps5tc_peer_handshake_exchange(&ops, "127.0.0.1", 6881, 1500,
         hash, local_id, reserved, remote_id) == 0);
     assert(f.closed == 1);

@@ -1,0 +1,142 @@
+(() => {
+  "use strict";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const state = { screen: "downloads", filter: "all", source: "file", locale: {} };
+  const fallback = {
+    local_ui:"Lokal idarəetmə",overview:"İCMAL",downloads_subtitle:"Yükləmələrinizə nəzarət edin.",overall_progress:"ÜMUMİ İRƏLİLƏYİŞ",active_downloads:"Aktiv yükləmələr",live:"CANLI",completed:"tamamlanıb",downloading_now:"hazırda yüklənir",downloaded:"yüklənib",total_size:"ümumi həcm",session_progress:"Cari sessiya",network_activity:"ŞƏBƏKƏ FƏALLIĞI",transfer_speed:"Transfer sürəti",download_speed:"Yükləmə sürəti",upload_speed:"Göndərmə sürəti",network_stable:"Şəbəkə sabitdir",connected:"Qoşulub",library:"KİTABXANA",your_downloads:"Yükləmələriniz",all:"Hamısı",active:"Aktiv",finished:"Bitənlər",new_transfer:"YENİ TRANSFER",add_subtitle:"Yeni yükləmə mənbəyi seçin.",source:"MƏNBƏ",choose_source:"Torrent mənbəyini seçin",torrent_file:"Torrent faylı",magnet_link:"Magnet link",drop_file:".torrent faylını seçin",drop_hint:"Faylı bura sürükləyin və ya seçmək üçün klikləyin",no_file:"Hələ fayl seçilməyib",magnet_uri:"Magnet URI",magnet_hint:"Magnet linkini tam şəkildə daxil edin.",destination:"TƏYİNAT",download_location:"Yükləmə qovluğu",save_to:"Fayllar burada saxlanılacaq",folder_note:"Standart yükləmə qovluğu. API inteqrasiyası zamanı dəyişdirilə bilər.",local_storage:"Yükləmələr lokal yaddaşda saxlanılır.",review_before_start:"Başlamazdan əvvəl mənbəni yoxlayın.",start_download:"Yükləməyə başla",local_network_ui:"Lokal şəbəkə idarəetmə interfeysi",status_downloading:"Yüklənir",status_completed:"Tamamlandı",file_selected:"Seçilmiş fayl",invalid_file:"Yalnız .torrent faylı seçin.",magnet_required:"Düzgün magnet linki daxil edin.",ready_file:"Fayl hazırdır. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",ready_magnet:"Magnet link qəbul edildi. Real yükləmə üçün HTTP API bağlantısı tələb olunur."
+  };
+
+  function t(key) { return state.locale[key] || fallback[key] || key; }
+  function applyLocale() {
+    $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.documentElement.lang = "az";
+  }
+  async function loadLocale() {
+    try {
+      const response = await fetch("../../locales/az.json", { cache: "no-store" });
+      if (response.ok) state.locale = await response.json();
+    } catch (_) { /* fallback strings keep file:// previews usable */ }
+    applyLocale();
+    renderDownloads();
+  }
+  function showScreen(screen) {
+    state.screen = screen;
+    $$(".screen").forEach(el => el.classList.toggle("active", el.id === (screen === "add" ? "add-screen" : "downloads-screen")));
+    $$(".nav-item").forEach(el => {
+      const active = el.dataset.screen === screen;
+      el.classList.toggle("active", active);
+      if (active) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
+    });
+    $("#add-feedback").textContent = "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function renderDownloads() {
+    const data = window.PS5TC_MOCK || { downloads: [], summary: {} };
+    const summary = data.summary || {};
+    $("#overall-percent").innerHTML = (summary.percent ?? 0) + "<span>%</span>";
+    $("#active-count").textContent = summary.active ?? 0;
+    $("#total-size").innerHTML = (summary.downloaded || "0 GB").replace(" GB", ' <small>GB</small>');
+    $("#download-speed").innerHTML = (summary.downloadSpeed || "0 MB/s").replace(" MB/s", ' <em>MB/s</em>');
+    $("#upload-speed").innerHTML = (summary.uploadSpeed || "0 MB/s").replace(" MB/s", ' <em>MB/s</em>');
+    const list = $("#download-list");
+    const items = (data.downloads || []).filter(item => state.filter === "all" || item.state === state.filter);
+    list.innerHTML = items.map(item => {
+      const completed = item.state === "completed";
+      return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
+        '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
+        '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + item.percent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + item.percent + '%"></div></div></div>' +
+        '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div></article>';
+    }).join("");
+    if (!items.length) list.innerHTML = '<p class="muted">' + escapeHtml(t("empty_downloads")) + '</p>';
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
+  }
+  function setSource(source) {
+    state.source = source;
+    $$(".source-option").forEach(button => {
+      const selected = button.dataset.source === source;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+    $("#file-panel").hidden = source !== "file";
+    $("#magnet-panel").hidden = source !== "magnet";
+  }
+  function handleFile(file) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".torrent")) {
+      $("#file-name").textContent = t("invalid_file");
+      $("#file-name").classList.add("error");
+      return;
+    }
+    $("#file-name").textContent = t("file_selected") + ": " + file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
+    $("#file-name").classList.remove("error");
+  }
+  function startDownload() {
+    const feedback = $("#add-feedback");
+    if (state.source === "file") {
+      const file = $("#torrent-file").files[0];
+      if (!file || !file.name.toLowerCase().endsWith(".torrent")) {
+        feedback.textContent = t("invalid_file");
+        return;
+      }
+      feedback.textContent = t("ready_file");
+      return;
+    }
+    const magnet = $("#magnet-uri").value.trim();
+    if (!/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/i.test(magnet)) {
+      feedback.textContent = t("magnet_required");
+      return;
+    }
+    feedback.textContent = t("ready_magnet");
+  }
+
+  $$("[data-screen]").forEach(button => button.addEventListener("click", () => showScreen(button.dataset.screen)));
+  $$(".filter").forEach(button => button.addEventListener("click", () => {
+    state.filter = button.dataset.filter;
+    $$(".filter").forEach(item => item.classList.toggle("active", item === button));
+    renderDownloads();
+  }));
+  $$(".source-option").forEach(button => button.addEventListener("click", () => setSource(button.dataset.source)));
+  $("#torrent-file").addEventListener("change", event => handleFile(event.target.files[0]));
+  $("#start-download").addEventListener("click", startDownload);
+  const dropzone = $(".dropzone");
+  ["dragenter", "dragover"].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));
+  ["dragleave", "drop"].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
+  dropzone.addEventListener("drop", event => {
+    const file = event.dataTransfer.files[0];
+    if (file) {
+      try { const transfer = new DataTransfer(); transfer.items.add(file); $("#torrent-file").files = transfer.files; } catch (_) {}
+      handleFile(file);
+    }
+  });
+
+  // Directional navigation for a TV remote/controller. Inputs retain normal text editing.
+  document.addEventListener("keydown", event => {
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+    const target = event.target;
+    if (target.matches("input,textarea,select,[contenteditable=true]")) return;
+    const focusables = $$('button:not(:disabled):not([hidden]),a[href],input:not([disabled]):not([hidden]),[tabindex="0"]:not([hidden])')
+      .filter(el => el.getClientRects().length && !el.closest("[hidden]"));
+    const current = focusables.indexOf(document.activeElement);
+    if (current < 0) return;
+    const vertical = event.key === "ArrowDown" || event.key === "ArrowUp";
+    const sign = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+    const from = focusables[current].getBoundingClientRect();
+    const cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+    let best = null, bestScore = Infinity;
+    focusables.forEach((el, index) => {
+      if (index === current) return;
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const primary = vertical ? (y - cy) * sign : (x - cx) * sign;
+      if (primary <= 2) return;
+      const secondary = vertical ? Math.abs(x - cx) : Math.abs(y - cy);
+      const score = primary + secondary * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    });
+    if (best) { event.preventDefault(); best.focus(); }
+  });
+  loadLocale();
+  renderDownloads();
+})();

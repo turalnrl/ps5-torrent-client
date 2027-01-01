@@ -70,13 +70,21 @@ add_executable(ps5-torrent-client
 )
 target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
 
+if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS AND
+   (NOT PS5TC_BUILD_TESTS OR NOT PS5TC_WITH_TRANSMISSION_RPC))
+    message(FATAL_ERROR "Transmission integration tests require PS5TC_BUILD_TESTS=ON and PS5TC_WITH_TRANSMISSION_RPC=ON")
+endif()
+
 if(PS5TC_BUILD_TESTS)
     enable_testing()
 
+if(PS5TC_WITH_TRANSMISSION_RPC)
+    add_executable(ps5tc_transmission_engine_tests tests/test_transmission_engine.cpp)
+    target_link_libraries(ps5tc_transmission_engine_tests PRIVATE ps5tc_core)
+    add_test(NAME ps5tc_transmission_engine_tests COMMAND ps5tc_transmission_engine_tests)
+endif()
+
 if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS)
-    if(NOT PS5TC_BUILD_TESTS OR NOT PS5TC_WITH_TRANSMISSION_RPC)
-        message(FATAL_ERROR "Transmission integration tests require PS5TC_BUILD_TESTS=ON and PS5TC_WITH_TRANSMISSION_RPC=ON")
-    endif()
     add_executable(ps5tc_transmission_integration_tests
         tests/integration/test_transmission_rpc_integration.cpp
     )

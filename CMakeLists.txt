@@ -158,6 +158,10 @@ endif()
     target_link_libraries(ps5tc_peer_coordinator_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_coordinator_tests COMMAND ps5tc_peer_coordinator_tests)
 
+    add_executable(ps5tc_peer_group_tests tests/test_peer_group.c)
+    target_link_libraries(ps5tc_peer_group_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_group_tests COMMAND ps5tc_peer_group_tests)
+
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test
         tests/test_ps5_native_entry.c

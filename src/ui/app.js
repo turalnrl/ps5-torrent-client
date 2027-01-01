@@ -40,6 +40,8 @@
     $(".progress-ring").setAttribute("aria-label", "Ümumi yükləmə " + percent + " faiz");
     $("#active-count").textContent = summary.active ?? 0;
     $("#total-size").innerHTML = (summary.downloaded || "0 GB").replace(" GB", ' <small>GB</small>');
+    $("#total-volume").innerHTML = (summary.total || "0 GB").replace(" GB", ' <small>GB</small>');
+    $("#session-time").textContent = summary.session || "00:00:00";
     $("#download-speed").innerHTML = (summary.downloadSpeed || "0 MB/s").replace(" MB/s", ' <em>MB/s</em>');
     $("#upload-speed").innerHTML = (summary.uploadSpeed || "0 MB/s").replace(" MB/s", ' <em>MB/s</em>');
     const list = $("#download-list");

@@ -81,6 +81,11 @@ int ps5tc_request_scheduler_is_requested(
     const ps5tc_request_scheduler *scheduler, uint32_t piece_index,
     uint32_t begin, uint32_t length);
 
+/* Returns 1 only when the outstanding block belongs to peer_index. */
+int ps5tc_request_scheduler_is_requested_by_peer(
+    const ps5tc_request_scheduler *scheduler, size_t peer_index,
+    uint32_t piece_index, uint32_t begin, uint32_t length);
+
 /* Marks a previously requested block as received. */
 int ps5tc_request_scheduler_mark_received(ps5tc_request_scheduler *scheduler,
                                           uint32_t piece_index,

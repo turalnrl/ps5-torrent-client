@@ -280,7 +280,8 @@ int ps5tc_request_scheduler_piece_complete(
 {
     uint64_t piece_size;
     uint32_t blocks;
-    if (s == NULL || piece_size_for(s, piece_index, &piece_size) != 0) {
+    if (s == NULL || s->block_size == 0 || s->completed_bitmap == NULL ||
+        piece_size_for(s, piece_index, &piece_size) != 0) {
         return -1;
     }
     blocks = (uint32_t)(piece_size / s->block_size +
@@ -299,7 +300,9 @@ int ps5tc_request_scheduler_reset_piece(ps5tc_request_scheduler *s,
 {
     uint64_t piece_size;
     uint32_t blocks;
-    if (s == NULL || piece_size_for(s, piece_index, &piece_size) != 0) {
+    if (s == NULL || s->block_size == 0 || s->requested_bitmap == NULL ||
+        s->completed_bitmap == NULL ||
+        piece_size_for(s, piece_index, &piece_size) != 0) {
         return -1;
     }
     blocks = (uint32_t)(piece_size / s->block_size +

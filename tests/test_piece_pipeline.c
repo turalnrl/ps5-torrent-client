@@ -8,6 +8,7 @@
 typedef struct memory_files {
     uint8_t first[1];
     uint8_t second[2];
+    int fail_next;
 } memory_files;
 
 static int write_memory(void *context, const char *path, uint64_t offset,
@@ -15,6 +16,10 @@ static int write_memory(void *context, const char *path, uint64_t offset,
 {
     memory_files *m = (memory_files *)context;
     uint8_t *target;
+    if (m->fail_next) {
+        m->fail_next = 0;
+        return -1;
+    }
     size_t capacity;
     if (strcmp(path, "first.bin") == 0) {
         target = m->first;
@@ -59,7 +64,7 @@ int main(void)
     uint8_t completed[1] = {0};
     uint8_t piece_buffer[3] = {0};
     uint8_t assembler_bitmap[1] = {0};
-    memory_files output = {{0}, {0}};
+    memory_files output = {{0}, {0}, 1};
 
     assert(ps5tc_peer_session_init(&peer, 1, peer_bitmap,
                                    sizeof(peer_bitmap)) == 0);
@@ -77,6 +82,7 @@ int main(void)
                                      sizeof(local_have), write_memory,
                                      &output) == 0);
 
+    assert(ps5tc_piece_pipeline_accept_block(&pipeline, 0, first_block, 2) == -1);
     assert(ps5tc_request_scheduler_next(&scheduler, &peer, 1, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.begin == 0 && request.length == 2);
@@ -87,6 +93,8 @@ int main(void)
     assert(request.begin == 2 && request.length == 1);
     assert(ps5tc_piece_pipeline_accept_block(&pipeline, request.begin,
                                              final_block, request.length) == 1);
+    assert(local_have[0] == 0);
+    assert(ps5tc_piece_pipeline_commit(&pipeline) == -1);
     assert(local_have[0] == 0);
     assert(ps5tc_piece_pipeline_commit(&pipeline) == 0);
     assert(local_have[0] == 0x80U);

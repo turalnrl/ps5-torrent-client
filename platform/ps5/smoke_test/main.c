@@ -178,6 +178,16 @@ cleanup:
     return result;
 }
 
+static char storage_error[96] = "unknown";
+static int storage_errno = 0;
+
+static int storage_fail(const char *stage)
+{
+    (void)snprintf(storage_error, sizeof(storage_error), "%s", stage);
+    storage_errno = errno;
+    return -1;
+}
+
 static int test_storage_adapter(void)
 {
     static const unsigned char payload[] = "PS5TC-FILESYSTEM-OK";
@@ -190,38 +200,53 @@ static int test_storage_adapter(void)
     ssize_t bytes;
 
     if (mkdir(PS5TC_SMOKE_ROOT, 0777) != 0 && errno != EEXIST)
-        return -1;
+        return storage_fail("MKDIR_ROOT");
     if (ps5tc_ps5_storage_open(&storage, PS5TC_SMOKE_ROOT) != 0)
-        return -1;
+        return storage_fail("OPEN_ROOT");
 
     if (ps5tc_ps5_storage_write_at(&storage, "smoke/result.bin", 0,
-                                   payload, sizeof(payload) - 1) != 0)
+                                   payload, sizeof(payload) - 1) != 0) {
+        (void)storage_fail("WRITE_FILE");
         goto cleanup;
+    }
 
     (void)snprintf(file_path, sizeof(file_path), "%s/smoke/result.bin",
                    PS5TC_SMOKE_ROOT);
     fd = open(file_path, O_RDONLY);
-    if (fd < 0)
+    if (fd < 0) {
+        (void)storage_fail("OPEN_READBACK");
         goto cleanup;
+    }
     bytes = read(fd, readback, sizeof(readback));
     (void)close(fd);
     fd = -1;
     if (bytes != (ssize_t)sizeof(readback) ||
-        memcmp(payload, readback, sizeof(readback)) != 0)
+        memcmp(payload, readback, sizeof(readback)) != 0) {
+        if (bytes < 0)
+            (void)storage_fail("READBACK");
+        else
+            (void)storage_fail("VERIFY_READBACK");
         goto cleanup;
+    }
 
     (void)snprintf(root_link, sizeof(root_link), "%s/smoke-link",
                    PS5TC_SMOKE_ROOT);
     (void)unlink(root_link);
-    if (symlink("smoke", root_link) != 0)
+    if (symlink("smoke", root_link) != 0) {
+        (void)storage_fail("CREATE_SYMLINK");
         goto cleanup;
+    }
     if (ps5tc_ps5_storage_write_at(&storage, "smoke-link/blocked.bin", 0,
                                    payload, sizeof(payload) - 1) == 0) {
         (void)unlink(root_link);
+        errno = 0;
+        (void)storage_fail("SYMLINK_NOT_BLOCKED");
         goto cleanup;
     }
     (void)unlink(root_link);
     result = 0;
+    (void)snprintf(storage_error, sizeof(storage_error), "PASS");
+    storage_errno = 0;
 
 cleanup:
     if (fd >= 0)
@@ -240,9 +265,10 @@ int main(void)
     storage_ok = test_storage_adapter() == 0;
 
     (void)snprintf(summary, sizeof(summary),
-                   "PS5TC adapter test: TCP %s | Storage %s",
+                   "PS5TC: TCP %s | Storage %s (%s, errno=%d)",
                    tcp_ok ? "PASS" : "FAIL",
-                   storage_ok ? "PASS" : "FAIL");
+                   storage_ok ? "PASS" : "FAIL",
+                   storage_error, storage_errno);
     report(summary);
     return (tcp_ok && storage_ok) ? 0 : 1;
 }

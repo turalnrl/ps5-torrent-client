@@ -48,8 +48,9 @@ bool TorrentManager::remove(const std::string& torrent_id, bool delete_data) {
     return engine_ && has_text(torrent_id) && engine_->remove(torrent_id, delete_data);
 }
 
-std::vector<TorrentInfo> TorrentManager::list() const {
-    return engine_ ? engine_->list() : std::vector<TorrentInfo>{};
+ListTorrentsResult TorrentManager::list() const {
+    if (!engine_) return ListTorrentsResult{false, {}, "Torrent engine is not initialized"};
+    return engine_->list();
 }
 
 } // namespace ps5tc::torrent

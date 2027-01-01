@@ -19,6 +19,8 @@ typedef struct ps5tc_request_scheduler {
     size_t bitmap_size;
     uint8_t *requested_bitmap;
     uint8_t *completed_bitmap;
+    uint32_t *request_owner;
+    size_t request_owner_capacity;
 } ps5tc_request_scheduler;
 
 typedef struct ps5tc_block_request {
@@ -41,6 +43,18 @@ int ps5tc_request_scheduler_init(ps5tc_request_scheduler *scheduler,
                                  uint8_t *requested_bitmap,
                                  uint8_t *completed_bitmap,
                                  size_t bitmap_capacity);
+
+/* Optional caller-owned array with one uint32_t owner per block slot.
+ * UINT32_MAX means no owner. Must be configured before scheduling requests.
+ */
+int ps5tc_request_scheduler_set_owner_storage(
+    ps5tc_request_scheduler *scheduler, uint32_t *owners, size_t capacity);
+
+/* Releases all outstanding requests assigned to peer_index; completed blocks
+ * are unaffected. Returns the number released, or -1 on invalid state.
+ */
+int ps5tc_request_scheduler_release_peer(ps5tc_request_scheduler *scheduler,
+                                         size_t peer_index);
 
 /*
  * Selects an unchoked peer and a missing block. Pieces are selected rarest

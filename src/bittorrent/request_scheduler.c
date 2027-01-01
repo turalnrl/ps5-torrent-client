@@ -2,6 +2,7 @@
 #include "piece_assembler.h"
 
 #include <string.h>
+#include <limits.h>
 
 static int bit_get(const uint8_t *bitmap, size_t index)
 {
@@ -124,7 +125,56 @@ int ps5tc_request_scheduler_init(ps5tc_request_scheduler *s,
     s->bitmap_size = needed;
     s->requested_bitmap = requested_bitmap;
     s->completed_bitmap = completed_bitmap;
+    s->request_owner = NULL;
+    s->request_owner_capacity = 0;
     return 0;
+}
+
+int ps5tc_request_scheduler_set_owner_storage(
+    ps5tc_request_scheduler *s, uint32_t *owners, size_t capacity)
+{
+    size_t slots;
+    if (s == NULL || owners == NULL || s->requested_bitmap == NULL ||
+        s->blocks_per_piece == 0 ||
+        (size_t)s->piece_count > SIZE_MAX / s->blocks_per_piece) {
+        return -1;
+    }
+    slots = (size_t)s->piece_count * s->blocks_per_piece;
+    if (capacity < slots) {
+        return -1;
+    }
+    for (size_t i = 0; i < slots; ++i) {
+        owners[i] = UINT32_MAX;
+    }
+    s->request_owner = owners;
+    s->request_owner_capacity = capacity;
+    return 0;
+}
+
+int ps5tc_request_scheduler_release_peer(ps5tc_request_scheduler *s,
+                                         size_t peer_index)
+{
+    size_t slots;
+    int released = 0;
+    if (s == NULL || s->requested_bitmap == NULL ||
+        s->request_owner == NULL || s->blocks_per_piece == 0 ||
+        (size_t)s->piece_count > SIZE_MAX / s->blocks_per_piece) {
+        return -1;
+    }
+    slots = (size_t)s->piece_count * s->blocks_per_piece;
+    if (s->request_owner_capacity < slots) {
+        return -1;
+    }
+    for (size_t i = 0; i < slots; ++i) {
+        if (bit_get(s->requested_bitmap, i) &&
+            s->request_owner[i] == (uint32_t)peer_index &&
+            peer_index <= UINT32_MAX) {
+            bit_clear(s->requested_bitmap, i);
+            s->request_owner[i] = UINT32_MAX;
+            ++released;
+        }
+    }
+    return released;
 }
 
 int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
@@ -143,7 +193,7 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
     int found = 0;
 
     if (s == NULL || peers == NULL || peer_count == 0 ||
-        local_have_bitmap == NULL || out == NULL ||
+        local_have_bitmap == NULL || out == NULL || peer_count > UINT32_MAX ||
         s->requested_bitmap == NULL || s->completed_bitmap == NULL) {
         return -1;
     }
@@ -228,6 +278,13 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
             length = s->block_size;
         }
         bit_set(s->requested_bitmap, slot);
+        if (s->request_owner != NULL) {
+            if (s->request_owner_capacity <= slot) {
+                bit_clear(s->requested_bitmap, slot);
+                return -1;
+            }
+            s->request_owner[slot] = (uint32_t)selected_peer;
+        }
         out->peer_index = selected_peer;
         out->piece_index = selected_piece;
         out->begin = (uint32_t)begin;
@@ -246,6 +303,9 @@ int ps5tc_request_scheduler_release(ps5tc_request_scheduler *s,
         return -1;
     }
     bit_clear(s->requested_bitmap, slot);
+    if (s->request_owner != NULL && slot < s->request_owner_capacity) {
+        s->request_owner[slot] = UINT32_MAX;
+    }
     return 0;
 }
 
@@ -271,6 +331,9 @@ int ps5tc_request_scheduler_mark_received(ps5tc_request_scheduler *s,
         return -1;
     }
     bit_clear(s->requested_bitmap, slot);
+    if (s->request_owner != NULL && slot < s->request_owner_capacity) {
+        s->request_owner[slot] = UINT32_MAX;
+    }
     bit_set(s->completed_bitmap, slot);
     return 0;
 }
@@ -310,6 +373,9 @@ int ps5tc_request_scheduler_reset_piece(ps5tc_request_scheduler *s,
     for (uint32_t block = 0; block < blocks; ++block) {
         size_t slot = (size_t)piece_index * s->blocks_per_piece + block;
         bit_clear(s->requested_bitmap, slot);
+        if (s->request_owner != NULL && slot < s->request_owner_capacity) {
+            s->request_owner[slot] = UINT32_MAX;
+        }
         bit_clear(s->completed_bitmap, slot);
     }
     return 0;

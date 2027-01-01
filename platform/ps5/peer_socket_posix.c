@@ -13,6 +13,7 @@
 
 typedef struct ps5tc_posix_socket {
     int fd;
+    size_t handshake_received;
 } ps5tc_posix_socket;
 
 static void *ps5tc_posix_connect(void *context, const char *ipv4,
@@ -34,6 +35,7 @@ static void *ps5tc_posix_connect(void *context, const char *ipv4,
     if (handle == NULL)
         return NULL;
     handle->fd = socket(AF_INET, SOCK_STREAM, 0);
+    handle->handshake_received = 0;
     if (handle->fd < 0) {
         free(handle);
         return NULL;
@@ -118,16 +120,33 @@ static ptrdiff_t ps5tc_posix_receive(void *context, void *socket_handle,
 
     if (handle == NULL || handle->fd < 0 || data == NULL || capacity == 0)
         return -1;
+    /*
+     * peer_connection_open uses this callback to read the fixed-size
+     * handshake. Keep that initial read blocking; switch to nonblocking
+     * reads immediately after all handshake bytes have been consumed so
+     * the coordinator's multi-peer polling loop never stalls.
+     */
+    if (handle->handshake_received < PS5TC_PEER_HANDSHAKE_SIZE) {
+        size_t remaining = PS5TC_PEER_HANDSHAKE_SIZE -
+                           handle->handshake_received;
+        if (capacity > remaining)
+            capacity = remaining;
+    } else {
 #ifdef MSG_DONTWAIT
-    flags |= MSG_DONTWAIT;
+        flags |= MSG_DONTWAIT;
 #else
-    return -1;
+        return -1;
 #endif
+    }
     do {
         received = recv(handle->fd, data, capacity, flags);
     } while (received < 0 && errno == EINTR);
     if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
         return -2;
+    if (received > 0 &&
+        handle->handshake_received < PS5TC_PEER_HANDSHAKE_SIZE) {
+        handle->handshake_received += (size_t)received;
+    }
     return (ptrdiff_t)received;
 }
 

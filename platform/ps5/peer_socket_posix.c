@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 typedef struct ps5tc_posix_socket {
@@ -25,6 +26,7 @@ static void *ps5tc_posix_connect(void *context, const char *ipv4,
     int flags;
     int result;
     int socket_error = 0;
+    struct timeval io_timeout;
     socklen_t error_length = sizeof(socket_error);
     (void)context;
 
@@ -75,6 +77,15 @@ static void *ps5tc_posix_connect(void *context, const char *ipv4,
     /* Keep the descriptor blocking for complete-buffer sends. Receive uses
        MSG_DONTWAIT so the peer-group pump can poll without stalling. */
     if (fcntl(handle->fd, F_SETFL, flags) < 0)
+        goto fail;
+
+    /* Bound the blocking handshake read and send path by the caller's timeout. */
+    io_timeout.tv_sec = (time_t)(timeout_ms / 1000U);
+    io_timeout.tv_usec = (suseconds_t)((timeout_ms % 1000U) * 1000U);
+    if (setsockopt(handle->fd, SOL_SOCKET, SO_RCVTIMEO, &io_timeout,
+                   sizeof(io_timeout)) != 0 ||
+        setsockopt(handle->fd, SOL_SOCKET, SO_SNDTIMEO, &io_timeout,
+                   sizeof(io_timeout)) != 0)
         goto fail;
 #ifdef SO_NOSIGPIPE
     {

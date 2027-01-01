@@ -26,7 +26,7 @@ A native homebrew torrent-client project for PS5, with an Azerbaijani-first mana
 - `src/ui`: planned UI resources and localization
 - `tests`: portable unit tests
 
-The Transmission 4.1+ adapter connects to an already-running daemon; it is not the native PS5 engine. The C protocol core is designed to avoid a C++ runtime dependency in the first native porting stage.
+The Transmission 4.1+ adapter connects to an already-running daemon; it is not the native PS5 engine. The RPC transport restricts libcurl to HTTP/HTTPS using the non-deprecated string option on libcurl 7.85.0+. The C protocol core is designed to avoid a C++ runtime dependency in the first native porting stage.
 
 ## Portable development build
 

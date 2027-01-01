@@ -47,8 +47,8 @@ int ps5tc_peer_stream_next(ps5tc_peer_stream *s,
         return -1;
     }
     if (s->ready_size != 0) {
-        return ps5tc_peer_message_parse(s->buffer, s->ready_size, out) == -2
-                   ? -2 : 1;
+        result = ps5tc_peer_message_parse(s->buffer, s->ready_size, out);
+        return result == 0 ? 1 : result;
     }
     if (s->used < PS5TC_PEER_MESSAGE_HEADER_SIZE) {
         return 0;

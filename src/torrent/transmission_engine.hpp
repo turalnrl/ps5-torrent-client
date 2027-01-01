@@ -23,4 +23,7 @@ private:
     mutable TransmissionRpcClient rpc_;
 };
 
+// Pure mapper exposed for deterministic tests of Transmission's error codes.
+TorrentInfo map_transmission_torrent_info(const nlohmann::json& torrent);
+
 } // namespace ps5tc::torrent

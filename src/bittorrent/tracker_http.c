@@ -201,18 +201,21 @@ int ps5tc_tracker_http_parse_response(
     if (have_failure) return -2;
     if (!have_interval || !have_peers) return -1;
     count = peer_blob.len / 6;
-    parsed.peer_count = count;
     if (count > peer_capacity) return -1;
     if (count && !peers) return -1;
+    parsed.peer_count = 0;
     for (pos = 0; pos < count; ++pos) {
         size_t off = pos * 6;
-        peers[pos].ip[0] = peer_blob.ptr[off];
-        peers[pos].ip[1] = peer_blob.ptr[off + 1];
-        peers[pos].ip[2] = peer_blob.ptr[off + 2];
-        peers[pos].ip[3] = peer_blob.ptr[off + 3];
-        peers[pos].port = (uint16_t)(((uint16_t)peer_blob.ptr[off + 4] << 8) |
-                                     peer_blob.ptr[off + 5]);
-        if (peers[pos].port == 0) return -1;
+        ps5tc_tracker_peer *peer;
+        /* Port 0 is unusable: skip that peer, keep the rest. */
+        if (peer_blob.ptr[off + 4] == 0 && peer_blob.ptr[off + 5] == 0) continue;
+        peer = &peers[parsed.peer_count++];
+        peer->ip[0] = peer_blob.ptr[off];
+        peer->ip[1] = peer_blob.ptr[off + 1];
+        peer->ip[2] = peer_blob.ptr[off + 2];
+        peer->ip[3] = peer_blob.ptr[off + 3];
+        peer->port = (uint16_t)(((uint16_t)peer_blob.ptr[off + 4] << 8) |
+                                peer_blob.ptr[off + 5]);
     }
     *response = parsed;
     return 0;

@@ -1,4 +1,4 @@
-#include "ps5_peer_socket_posix.h"
+#include "peer_socket_posix.h"
 
 #include <arpa/inet.h>
 #include <assert.h>

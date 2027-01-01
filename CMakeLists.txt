@@ -32,6 +32,21 @@ add_library(ps5tc_bittorrent STATIC
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
 )
+
+# POSIX/BSD socket adapter used by the PS5 native-title platform layer.
+# It is also compiled by host CI so its socket lifecycle can be exercised.
+if(UNIX)
+    add_library(ps5tc_ps5_platform STATIC
+        platform/ps5/peer_socket_posix.c
+    )
+    target_include_directories(ps5tc_ps5_platform PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/platform/ps5
+    )
+    target_link_libraries(ps5tc_ps5_platform PUBLIC ps5tc_bittorrent)
+    if(NOT MSVC)
+        target_compile_options(ps5tc_ps5_platform PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
 if(MSVC)
     target_compile_options(ps5tc_bittorrent PRIVATE /W4)
 else()
@@ -174,6 +189,18 @@ endif()
     add_test(NAME ps5tc_peer_pool_tests COMMAND ps5tc_peer_pool_tests)
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
+    if(UNIX)
+        find_package(Threads REQUIRED)
+        add_executable(ps5tc_ps5_peer_socket_posix_tests
+            tests/test_ps5_peer_socket_posix.c
+        )
+        target_link_libraries(ps5tc_ps5_peer_socket_posix_tests PRIVATE
+            ps5tc_ps5_platform Threads::Threads
+        )
+        add_test(NAME ps5tc_ps5_peer_socket_posix_tests
+                 COMMAND ps5tc_ps5_peer_socket_posix_tests)
+    endif()
+
     add_executable(ps5tc_ps5_native_probe_test
         tests/test_ps5_native_entry.c
         platform/ps5/native_main.c

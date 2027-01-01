@@ -18,6 +18,8 @@ assert.match(app, /ArrowRight/);
 assert.match(app, /ArrowLeft/);
 assert.match(app, /ArrowDown/);
 assert.match(app, /ArrowUp/);
+assert.match(app, /aria-pressed/);
+assert.match(html, /aria-pressed="true"/);
 assert.match(app, /startDownload/);
 assert.match(app, /MAX_TORRENT_BYTES/);
 assert.match(app, /itemPercent/);

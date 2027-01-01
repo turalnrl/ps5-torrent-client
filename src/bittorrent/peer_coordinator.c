@@ -2,6 +2,13 @@
 
 #include <string.h>
 
+static int connection_send(void *context, const uint8_t *data, size_t length)
+{
+    return ps5tc_peer_connection_send((ps5tc_peer_connection *)context,
+                                      data, length);
+}
+
+
 int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
                                 uint32_t piece_count,
                                 uint8_t *peer_bitmap,
@@ -49,6 +56,52 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
     c->on_piece = on_piece;
     c->piece_context = piece_context;
     return 0;
+}
+
+
+int ps5tc_peer_coordinator_attach_connection(
+    ps5tc_peer_coordinator *c, ps5tc_peer_connection *connection)
+{
+    if (c == NULL || connection == NULL || !connection->active ||
+        connection->socket == NULL) {
+        return -1;
+    }
+    c->connection = connection;
+    c->send = connection_send;
+    c->send_context = connection;
+    return 0;
+}
+
+int ps5tc_peer_coordinator_poll_connection(
+    ps5tc_peer_coordinator *c, uint8_t *receive_buffer,
+    size_t receive_capacity)
+{
+    ptrdiff_t received;
+    size_t available;
+
+    if (c == NULL || c->connection == NULL || receive_buffer == NULL ||
+        receive_capacity == 0 || !c->connection->active) {
+        return -1;
+    }
+    if (c->stream.used > c->stream.capacity) {
+        return -1;
+    }
+    available = c->stream.capacity - c->stream.used;
+    if (available == 0) {
+        return -1;
+    }
+    if (receive_capacity > available) {
+        receive_capacity = available;
+    }
+    received = ps5tc_peer_connection_receive(c->connection, receive_buffer,
+                                             receive_capacity);
+    if (received == 0) {
+        return -2;
+    }
+    if (received < 0) {
+        return -1;
+    }
+    return ps5tc_peer_coordinator_feed(c, receive_buffer, (size_t)received);
 }
 
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *c,

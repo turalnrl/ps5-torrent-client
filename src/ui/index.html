@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11172d">
+  <title>PS5 Torrent</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div><div class="ambient ambient-three"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="PS5 Torrent ana səhifə"><span class="brand-mark">◈</span><span>PS5 <b>TORRENT</b></span></a>
+      <div class="system-status"><span class="status-dot"></span><span data-i18n="local_ui">Lokal idarəetmə</span><span class="status-divider"></span><span>PS5 · 14.42</span></div>
+    </header>
+
+    <section id="downloads-screen" class="screen active" aria-labelledby="downloads-title">
+      <div class="page-heading">
+        <div><p class="eyebrow" data-i18n="overview">İCMAL</p><h1 id="downloads-title" data-i18n="downloads">Yükləmələr</h1><p class="subheading" data-i18n="downloads_subtitle">Yükləmələrinizə nəzarət edin.</p></div>
+        <button class="primary-button heading-action" data-screen="add" type="button"><span class="plus">＋</span><span data-i18n="add_torrent">Torrent əlavə et</span></button>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="glass-card overview-card">
+          <div class="card-top"><div><p class="card-label" data-i18n="overall_progress">ÜMUMİ İRƏLİLƏYİŞ</p><h2 data-i18n="active_downloads">Aktiv yükləmələr</h2></div><span class="live-pill"><i></i><span data-i18n="live">CANLI</span></span></div>
+          <div class="progress-layout">
+            <div class="progress-ring" role="img" aria-label="Ümumi yükləmə 68 faiz"><svg viewBox="0 0 180 180"><circle class="ring-track" cx="90" cy="90" r="76"/><circle class="ring-value" cx="90" cy="90" r="76"/></svg><div class="ring-center"><strong id="overall-percent">68<span>%</span></strong><small data-i18n="completed">tamamlanıb</small></div></div>
+            <div class="progress-meta"><div><strong id="active-count">2</strong><span data-i18n="downloading_now">hazırda yüklənir</span></div><div><strong id="total-size">8.4 <small>GB</small></strong><span data-i18n="downloaded">yüklənib</span></div><div><strong>12.3 <small>GB</small></strong><span data-i18n="total_size">ümumi həcm</span></div></div>
+          </div>
+          <div class="card-foot"><span class="muted" data-i18n="session_progress">Cari sessiya</span><strong>02:41:18</strong></div>
+        </article>
+
+        <article class="glass-card speed-card">
+          <div class="card-top"><div><p class="card-label" data-i18n="network_activity">ŞƏBƏKƏ FƏALLIĞI</p><h2 data-i18n="transfer_speed">Transfer sürəti</h2></div><span class="speed-icon">⌁</span></div>
+          <div class="speed-metrics">
+            <div class="speed-metric down"><span class="metric-icon">↓</span><div><small data-i18n="download_speed">Yükləmə sürəti</small><strong id="download-speed">12.8 <em>MB/s</em></strong></div></div>
+            <div class="speed-metric up"><span class="metric-icon">↑</span><div><small data-i18n="upload_speed">Göndərmə sürəti</small><strong id="upload-speed">1.42 <em>MB/s</em></strong></div></div>
+          </div>
+          <div class="sparkline" aria-hidden="true"><svg viewBox="0 0 520 80" preserveAspectRatio="none"><defs><linearGradient id="lineGlow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#75c8ff" stop-opacity=".38"/><stop offset="1" stop-color="#75c8ff" stop-opacity="0"/></linearGradient></defs><path class="spark-fill" d="M0 61 C30 55 35 60 60 47 S90 53 115 37 S150 45 175 30 S205 44 230 26 S265 38 290 20 S330 35 355 24 S390 32 415 13 S450 27 475 15 S500 18 520 7 V80 H0Z"/><path class="spark-line" d="M0 61 C30 55 35 60 60 47 S90 53 115 37 S150 45 175 30 S205 44 230 26 S265 38 290 20 S330 35 355 24 S390 32 415 13 S450 27 475 15 S500 18 520 7"/></svg></div>
+          <div class="card-foot"><span class="muted" data-i18n="network_stable">Şəbəkə sabitdir</span><span class="network-indicator"><i></i><span data-i18n="connected">Qoşulub</span></span></div>
+        </article>
+      </div>
+
+      <section class="downloads-section">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="library">KİTABXANA</p><h2 data-i18n="your_downloads">Yükləmələriniz</h2></div><div class="filter-tabs" role="group" aria-label="Yükləmələri süzgəcdən keçir"><button class="filter active" data-filter="all" data-i18n="all">Hamısı</button><button class="filter" data-filter="downloading" data-i18n="active">Aktiv</button><button class="filter" data-filter="completed" data-i18n="finished">Bitənlər</button></div></div>
+        <div id="download-list" class="download-list" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section id="add-screen" class="screen" aria-labelledby="add-title">
+      <div class="page-heading add-heading"><div><p class="eyebrow" data-i18n="new_transfer">YENİ TRANSFER</p><h1 id="add-title" data-i18n="add_torrent">Torrent əlavə et</h1><p class="subheading" data-i18n="add_subtitle">Yeni yükləmə mənbəyi seçin.</p></div></div>
+      <div class="add-layout">
+        <article class="glass-card add-card">
+          <div class="card-top"><div><p class="card-label" data-i18n="source">MƏNBƏ</p><h2 data-i18n="choose_source">Torrent mənbəyini seçin</h2></div><span class="step-badge">01</span></div>
+          <div class="source-switch" role="tablist" aria-label="Torrent mənbəyi"><button class="source-option selected" role="tab" aria-selected="true" data-source="file"><span class="source-symbol">▤</span><span data-i18n="torrent_file">Torrent faylı</span></button><button class="source-option" role="tab" aria-selected="false" data-source="magnet"><span class="source-symbol">⌁</span><span data-i18n="magnet_link">Magnet link</span></button></div>
+          <div id="file-panel" class="source-panel">
+            <label class="dropzone" for="torrent-file"><span class="upload-symbol">↑</span><strong data-i18n="drop_file">.torrent faylını seçin</strong><span data-i18n="drop_hint">Faylı bura sürükləyin və ya seçmək üçün klikləyin</span><span class="file-types">TORRENT · MAX 100 MB</span><input id="torrent-file" type="file" accept=".torrent,application/x-bittorrent"></label>
+            <p id="file-name" class="file-feedback" aria-live="polite" data-i18n="no_file">Hələ fayl seçilməyib</p>
+          </div>
+          <div id="magnet-panel" class="source-panel" hidden><label class="field-label" for="magnet-uri" data-i18n="magnet_uri">Magnet URI</label><input class="text-input" id="magnet-uri" type="url" placeholder="magnet:?xt=urn:btih:..." autocomplete="off"><p class="helper-text" data-i18n="magnet_hint">Magnet linkini tam şəkildə daxil edin.</p></div>
+        </article>
+
+        <article class="glass-card destination-card">
+          <div class="card-top"><div><p class="card-label" data-i18n="destination">TƏYİNAT</p><h2 data-i18n="download_location">Yükləmə qovluğu</h2></div><span class="step-badge">02</span></div>
+          <div class="folder-field"><span class="folder-icon">▱</span><div><small data-i18n="save_to">Fayllar burada saxlanılacaq</small><strong>/data/ps5tc</strong></div><span class="lock-icon">⌑</span></div>
+          <p class="helper-text" data-i18n="folder_note">Standart yükləmə qovluğu. API inteqrasiyası zamanı dəyişdirilə bilər.</p>
+          <div class="destination-note"><span class="shield-icon">◇</span><span data-i18n="local_storage">Yükləmələr lokal yaddaşda saxlanılır.</span></div>
+        </article>
+      </div>
+      <div class="add-actions"><span class="muted" data-i18n="review_before_start">Başlamazdan əvvəl mənbəni yoxlayın.</span><button id="start-download" class="primary-button start-button" type="button"><span data-i18n="start_download">Yükləməyə başla</span><span class="button-arrow">→</span></button></div>
+      <p id="add-feedback" class="add-feedback" role="status" aria-live="polite"></p>
+    </section>
+
+    <nav class="floating-nav" aria-label="Əsas naviqasiya"><button class="nav-item active" data-screen="downloads" type="button" aria-current="page"><span class="nav-icon">▥</span><span data-i18n="downloads">Yükləmələr</span></button><span class="nav-separator"></span><button class="nav-item" data-screen="add" type="button"><span class="nav-icon">＋</span><span data-i18n="add_torrent">Torrent əlavə et</span></button></nav>
+    <footer class="footer-note"><span>PS5 TORRENT</span><span data-i18n="local_network_ui">Lokal şəbəkə idarəetmə interfeysi</span></footer>
+  </main>
+  <script src="./mock-data.js"></script><script src="./app.js"></script>
+</body>
+</html>

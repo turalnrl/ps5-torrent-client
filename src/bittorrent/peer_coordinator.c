@@ -95,13 +95,23 @@ int ps5tc_peer_coordinator_poll_connection(
     }
     received = ps5tc_peer_connection_receive(c->connection, receive_buffer,
                                              receive_capacity);
-    if (received == 0) {
-        return -2;
+    if (received <= 0) {
+        /* A dead transport must not leave this peer's block reservations stuck. */
+        if (ps5tc_request_scheduler_release_peer(c->scheduler,
+                                                 c->peer_index) < 0) {
+            return -1;
+        }
+        return received == 0 ? -2 : -1;
     }
-    if (received < 0) {
-        return -1;
+    {
+        int processed = ps5tc_peer_coordinator_feed(
+            c, receive_buffer, (size_t)received);
+        if (processed < 0) {
+            (void)ps5tc_request_scheduler_release_peer(c->scheduler,
+                                                       c->peer_index);
+        }
+        return processed;
     }
-    return ps5tc_peer_coordinator_feed(c, receive_buffer, (size_t)received);
 }
 
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *c,

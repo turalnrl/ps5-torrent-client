@@ -11,8 +11,9 @@ extern "C" {
 #endif
 
 /*
- * Platform socket adapter. Callbacks return a positive byte count on progress,
- * zero on orderly EOF, and a negative value on error. connect_peer returns
+ * Platform socket adapter. Callbacks return a positive byte count on progress, zero on orderly EOF,
+ * -2 when a nonblocking receive would block, and -1 on other errors.
+ * connect_peer returns
  * NULL on failure. The adapter owns any handle returned by connect_peer until
  * close_peer is called.
  */

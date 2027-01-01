@@ -16,6 +16,12 @@ Then open:
 
 Stop the server with `Ctrl+C`.
 
+Optional UI checks (Node.js 22+):
+
+```powershell
+node src/ui/tests/validate.mjs
+```
+
 The locale file is loaded from `locales/az.json`. A local HTTP server is recommended instead of opening the HTML file directly. If the locale request is unavailable, the UI has built-in Azerbaijani fallback strings.
 
 ## Structure
@@ -24,6 +30,7 @@ The locale file is loaded from `locales/az.json`. A local HTTP server is recomme
 - `styles.css` — Liquid Glass visual system and responsive layouts
 - `app.js` — screen switching, filters, source selection, validation and controller navigation
 - `mock-data.js` — sample summary and torrent rows
+- `tests/validate.mjs` — dependency-free structure, locale and mock-data checks
 
 ## Mock/API boundary
 

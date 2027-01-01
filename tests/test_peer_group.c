@@ -41,7 +41,7 @@ int main(void)
     ps5tc_peer_session scratch[2];
     ps5tc_request_scheduler scheduler;
     uint8_t peer0_bits[1] = {0};
-    uint8_t peer1_bits[1] = {0x80};
+    uint8_t peer1_bits[1] = {0};
     uint8_t local_have[1] = {0};
     uint8_t stream0[PS5TC_PEER_STREAM_CAPACITY];
     uint8_t stream1[PS5TC_PEER_STREAM_CAPACITY];
@@ -75,6 +75,7 @@ int main(void)
                                        fake_send, &io1, accept_piece, &io1) == 0);
     assert(ps5tc_peer_coordinator_set_peer_index(&peer0, 0) == 0);
     assert(ps5tc_peer_coordinator_set_peer_index(&peer1, 1) == 0);
+    peer1_bits[0] = 0x80U;
 
     assert(ps5tc_peer_coordinator_feed(&peer1, unchoke, sizeof(unchoke)) == 1);
     assert(ps5tc_peer_group_request_next(peers, 2, scratch, 2) == 1);

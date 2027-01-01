@@ -23,6 +23,7 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/storage_layout.c
     src/bittorrent/storage_write.c
     src/bittorrent/request_scheduler.c
+    src/bittorrent/piece_pipeline.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -119,6 +120,10 @@ if(PS5TC_BUILD_TESTS)
     add_executable(ps5tc_request_scheduler_tests tests/test_request_scheduler.c)
     target_link_libraries(ps5tc_request_scheduler_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_request_scheduler_tests COMMAND ps5tc_request_scheduler_tests)
+
+    add_executable(ps5tc_piece_pipeline_tests tests/test_piece_pipeline.c)
+    target_link_libraries(ps5tc_piece_pipeline_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_piece_pipeline_tests COMMAND ps5tc_piece_pipeline_tests)
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test

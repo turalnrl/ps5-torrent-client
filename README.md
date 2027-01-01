@@ -113,3 +113,24 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 ## License
 
 License to be selected before distributing binaries or incorporating third-party components.
+
+
+### Piece block assembly
+
+The portable core includes a caller-buffer-backed piece assembler. It accepts out-of-order fixed-size blocks (including a shorter final block), rejects duplicate or misaligned blocks, and verifies the complete piece against its expected SHA-1 digest. On hash mismatch it clears block tracking so the piece can be downloaded again. Piece hashes are exposed by the metainfo parser through an accessor; the original `.torrent` byte buffer must remain alive while the parsed metainfo object is used.
+
+### Storage layout safety
+
+The portable core validates torrent-relative paths (rejecting absolute paths, drive prefixes, empty/dot/dot-dot components, control characters and colon characters) and maps a torrent-global byte range to one or more file-relative spans. The write dispatcher can split a verified piece across files and invoke a platform positional-write callback. It does not itself create directories or open files. The callback MUST resolve paths beneath a trusted pre-opened root and prevent symlink/reparse-point escapes; the portable path validator alone is not a filesystem security boundary. A failed multi-file write may have partially modified earlier files.
+
+### Storage write callback
+
+`ps5tc_storage_write_range` dispatches a torrent-global byte range into file-relative positional writes, including pieces that cross file boundaries. The platform callback must guarantee complete writes and securely resolve each relative path beneath a trusted root (no symlink/reparse-point traversal). Return `-1` means validation or the first callback failed; `-2` means a later callback failed after earlier spans may have been written. The caller should retry the full verified piece or use a transactional strategy.
+
+### Per-peer request ownership
+
+The request scheduler can optionally use caller-owned `uint32_t` storage to record which peer owns each outstanding block request. `ps5tc_request_scheduler_release_peer` releases only that peer's outstanding requests after a disconnect or timeout; completed blocks belonging to other peers are unaffected. Configure owner storage before scheduling requests. Without owner storage, the caller must manage peer-specific cleanup itself.
+
+### Incremental peer-wire stream
+
+`ps5tc_peer_stream` buffers partial TCP reads and exposes complete length-prefixed peer-wire frames without assuming that one receive call equals one message. It handles split headers/bodies, multiple coalesced frames, keep-alives and unknown message IDs (which can be consumed/skipped). The caller supplies the frame buffer and must consume each ready frame before relying on its payload pointer after further buffer mutation. It is a framing utility and does not own a socket.

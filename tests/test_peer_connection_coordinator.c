@@ -121,6 +121,8 @@ int main(void)
     assert(ps5tc_peer_connection_open(&connection, &ops, "127.0.0.1", 6881,
         1000, hash, local_id, reserved, remote_id) == 0);
     assert(socket.closed == 0);
+    /* Exclude the already-sent handshake from subsequent message assertions. */
+    socket.sent = 0;
     peer_bits[0] = 0x80U;
     assert(ps5tc_peer_coordinator_attach_connection(&coordinator,
                                                      &connection) == 0);

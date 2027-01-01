@@ -48,9 +48,10 @@
     const items = (data.downloads || []).filter(item => state.filter === "all" || item.state === state.filter);
     list.innerHTML = items.map(item => {
       const completed = item.state === "completed";
+      const itemPercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
-        '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + item.percent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + item.percent + '%"></div></div></div>' +
+        '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
         '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div></article>';
     }).join("");
     if (!items.length) list.innerHTML = '<p class="muted">' + escapeHtml(t("empty_downloads")) + '</p>';
@@ -68,11 +69,19 @@
     $("#file-panel").hidden = source !== "file";
     $("#magnet-panel").hidden = source !== "magnet";
   }
+  const MAX_TORRENT_BYTES = 100 * 1024 * 1024;
   function handleFile(file) {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".torrent")) {
       $("#file-name").textContent = t("invalid_file");
       $("#file-name").classList.add("error");
+      $("#torrent-file").value = "";
+      return;
+    }
+    if (file.size > MAX_TORRENT_BYTES) {
+      $("#file-name").textContent = t("file_too_large");
+      $("#file-name").classList.add("error");
+      $("#torrent-file").value = "";
       return;
     }
     $("#file-name").textContent = t("file_selected") + ": " + file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
@@ -84,6 +93,10 @@
       const file = $("#torrent-file").files[0];
       if (!file || !file.name.toLowerCase().endsWith(".torrent")) {
         feedback.textContent = t("invalid_file");
+        return;
+      }
+      if (file.size > MAX_TORRENT_BYTES) {
+        feedback.textContent = t("file_too_large");
         return;
       }
       feedback.textContent = t("ready_file");

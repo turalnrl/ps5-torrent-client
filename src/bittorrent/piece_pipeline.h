@@ -53,12 +53,13 @@ int ps5tc_piece_pipeline_accept_block(ps5tc_piece_pipeline *pipeline,
                                       const uint8_t *data, uint32_t length);
 
 /*
- * A caller-owned piece-indexed pipeline table. pipelines[i] must be
- * initialized for piece i. It can be installed directly as a peer
- * coordinator's on_piece callback context.
+ * A caller-owned sparse, piece-indexed table. pipelines[i] points to an
+ * initialized pipeline for piece i, or is NULL when that piece is not
+ * currently active. This avoids allocating a full piece buffer for every
+ * torrent piece. It can be installed as a coordinator's on_piece context.
  */
 typedef struct ps5tc_piece_pipeline_group {
-    ps5tc_piece_pipeline *pipelines;
+    ps5tc_piece_pipeline **pipelines;
     size_t pipeline_count;
 } ps5tc_piece_pipeline_group;
 

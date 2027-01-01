@@ -121,3 +121,8 @@ The portable core validates torrent-relative paths (rejecting absolute paths, dr
 ### Storage write callback
 
 `ps5tc_storage_write_range` dispatches a torrent-global byte range into file-relative positional writes, including pieces that cross file boundaries. The platform callback must guarantee complete writes and securely resolve each relative path beneath a trusted root (no symlink/reparse-point traversal). Return `-1` means validation or the first callback failed; `-2` means a later callback failed after earlier spans may have been written. The caller should retry the full verified piece or use a transactional strategy.
+
+
+### Incremental peer-wire stream
+
+`ps5tc_peer_stream` buffers partial TCP reads and exposes complete length-prefixed peer-wire frames without assuming that one receive call equals one message. It handles split headers/bodies, multiple coalesced frames, keep-alives and unknown message IDs (which can be consumed/skipped). The caller supplies the frame buffer and must consume each ready frame before relying on its payload pointer after further buffer mutation. This is a framing utility only; it does not own a socket or run a peer session.

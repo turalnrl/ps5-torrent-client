@@ -115,6 +115,7 @@ int main(void)
     ps5tc_piece_assembler assembler;
     ps5tc_piece_pipeline pipeline;
     ps5tc_piece_pipeline_group pipeline_group;
+    ps5tc_piece_pipeline *pipeline_slots[1];
     ps5tc_storage_file files[1] = {{"payload.bin", 4}};
     memory_output output = {{0}};
     uint8_t hash[20] = {0};
@@ -162,7 +163,8 @@ int main(void)
         sizeof(piece_buffer), 2, piece_hash) == 0);
     assert(ps5tc_piece_pipeline_init(&pipeline, &scheduler, &assembler, 0,
         files, 1, local_have, sizeof(local_have), write_memory, &output) == 0);
-    pipeline_group.pipelines = &pipeline;
+    pipeline_slots[0] = &pipeline;
+    pipeline_group.pipelines = pipeline_slots;
     pipeline_group.pipeline_count = 1;
     assert(ps5tc_peer_coordinator_init(&coordinator, 1, peer_bits,
         sizeof(peer_bits), stream_buffer, sizeof(stream_buffer), &scheduler,

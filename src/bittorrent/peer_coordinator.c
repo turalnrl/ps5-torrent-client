@@ -1,6 +1,7 @@
 #include "peer_coordinator.h"
 
 #include <string.h>
+#include <limits.h>
 
 static int connection_send(void *context, const uint8_t *data, size_t length)
 {
@@ -95,6 +96,9 @@ int ps5tc_peer_coordinator_poll_connection(
     }
     received = ps5tc_peer_connection_receive(c->connection, receive_buffer,
                                              receive_capacity);
+    if (received == -2) {
+        return 0; /* Nonblocking socket has no data ready yet. */
+    }
     if (received <= 0) {
         /* A dead transport must not leave this peer's block reservations stuck. */
         if (ps5tc_request_scheduler_release_peer(c->scheduler,
@@ -112,6 +116,43 @@ int ps5tc_peer_coordinator_poll_connection(
         }
         return processed;
     }
+}
+
+
+int ps5tc_peer_group_poll_connections(
+    ps5tc_peer_coordinator *const *peers, size_t peer_count,
+    uint8_t *receive_buffers, size_t receive_stride,
+    size_t receive_capacity, int *peer_results, size_t results_capacity)
+{
+    size_t i;
+    int total_frames = 0;
+
+    if (peers == NULL || peer_count == 0 || receive_buffers == NULL ||
+        receive_stride == 0 || receive_capacity == 0 ||
+        receive_capacity > receive_stride || peer_results == NULL ||
+        results_capacity < peer_count ||
+        peer_count - 1 > SIZE_MAX / receive_stride) {
+        return -1;
+    }
+
+    for (i = 0; i < peer_count; ++i) {
+        int result;
+        if (peers[i] == NULL) {
+            result = -1;
+        } else {
+            result = ps5tc_peer_coordinator_poll_connection(
+                peers[i], receive_buffers + i * receive_stride,
+                receive_capacity);
+        }
+        peer_results[i] = result;
+        if (result > 0) {
+            if (total_frames > INT_MAX - result) {
+                return -1;
+            }
+            total_frames += result;
+        }
+    }
+    return total_frames;
 }
 
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *c,

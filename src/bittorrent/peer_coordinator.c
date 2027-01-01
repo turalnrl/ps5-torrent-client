@@ -147,7 +147,7 @@ int ps5tc_peer_coordinator_request_next(ps5tc_peer_coordinator *c)
     int result;
 
     if (c == NULL || c->scheduler == NULL || c->send == NULL ||
-        c->session.peer_choking) {
+        c->peer_index != 0 || c->session.peer_choking) {
         return c != NULL && c->session.peer_choking ? 0 : -1;
     }
     result = ps5tc_request_scheduler_next(c->scheduler, &c->session, 1,

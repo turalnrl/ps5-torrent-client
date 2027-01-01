@@ -89,6 +89,13 @@ int main(void)
     assert(io1.pieces == 1);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 0);
 
+    /* A failed send rolls back its reservation and ownership. */
+    io1.fail_send = 1;
+    assert(ps5tc_peer_group_request_next(peers, 2, scratch, 2) == -1);
+    assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 2, 2) == 0);
+    assert(owners[1] == UINT32_MAX);
+    io1.fail_send = 0;
+
     /* CHOKE releases only requests owned by the peer that sent CHOKE. */
     assert(ps5tc_peer_group_request_next(peers, 2, scratch, 2) == 1);
     assert(owners[1] == 1);

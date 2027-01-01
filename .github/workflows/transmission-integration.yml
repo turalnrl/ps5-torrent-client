@@ -22,7 +22,7 @@ jobs:
       - name: Verify Transmission version
         run: |
           transmission-daemon --version
-          version="$(transmission-daemon --version | awk 'NR==1 {print $2}')"
+          version="$(dpkg-query -W -f='${Version}' transmission-daemon)"
           dpkg --compare-versions "$version" ge 4.1 || {
             echo "Transmission 4.1+ is required; found $version"
             exit 1

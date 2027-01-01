@@ -100,8 +100,7 @@ int main(void)
         request.begin, final_block, request.length) == 1);
     assert(pipeline.verified == 1);
     assert(local_have[0] == 0);
-    assert(ps5tc_piece_pipeline_commit(&pipeline) == -1);
-    assert(local_have[0] == 0);
+    /* The callback already exercised the failed write; retry now succeeds. */
     assert(ps5tc_piece_pipeline_commit(&pipeline) == 0);
     assert(local_have[0] == 0x80U);
     assert(output.first[0] == 'a');

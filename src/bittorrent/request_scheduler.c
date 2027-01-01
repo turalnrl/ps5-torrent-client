@@ -326,6 +326,21 @@ int ps5tc_request_scheduler_is_requested(
     return bit_get(s->requested_bitmap, slot) ? 1 : 0;
 }
 
+int ps5tc_request_scheduler_is_requested_by_peer(
+    const ps5tc_request_scheduler *s, size_t peer_index,
+    uint32_t piece_index, uint32_t begin, uint32_t length)
+{
+    size_t slot;
+    if (s == NULL || s->request_owner == NULL ||
+        peer_index > UINT32_MAX ||
+        block_slot(s, piece_index, begin, length, &slot) != 0 ||
+        slot >= s->request_owner_capacity) {
+        return -1;
+    }
+    return bit_get(s->requested_bitmap, slot) &&
+           s->request_owner[slot] == (uint32_t)peer_index ? 1 : 0;
+}
+
 int ps5tc_request_scheduler_mark_received(ps5tc_request_scheduler *s,
                                           uint32_t piece_index,
                                           uint32_t begin, uint32_t length)

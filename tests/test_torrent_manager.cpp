@@ -18,8 +18,13 @@ public:
     bool pause(const std::string& id) override { return id == "magnet-1"; }
     bool resume(const std::string& id) override { return id == "magnet-1"; }
     bool remove(const std::string& id, bool) override { return id == "magnet-1"; }
-    std::vector<TorrentInfo> list() const override {
-        return {TorrentInfo{"magnet-1", "Example", TorrentState::downloading, 0.25}};
+    ListTorrentsResult list() const override {
+        TorrentInfo info;
+        info.id = "magnet-1";
+        info.name = "Example";
+        info.state = TorrentState::downloading;
+        info.progress = 0.25;
+        return {true, {info}, {}};
     }
 };
 
@@ -41,11 +46,12 @@ int main() {
     assert(manager.pause("magnet-1"));
     assert(manager.resume("magnet-1"));
     assert(manager.remove("magnet-1", false));
-    assert(manager.list().size() == 1);
+    const auto listed = manager.list();
+    assert(listed.success && listed.torrents.size() == 1);
 
     TorrentManager empty_manager(nullptr);
     assert(!empty_manager.add_magnet("magnet:?xt=urn:btih:x", "/data").success);
-    assert(empty_manager.list().empty());
+    assert(!empty_manager.list().success);
 
     return 0;
 }

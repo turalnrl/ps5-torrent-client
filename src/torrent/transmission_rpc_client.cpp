@@ -133,7 +133,12 @@ TransmissionRpcClient::HttpResponse TransmissionRpcClient::post_json(
     curl_easy_setopt(handle, CURLOPT_TIMEOUT_MS, config_.timeout_ms);
     curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 0L);
+#if LIBCURL_VERSION_NUM >= 0x075500
+    // CURLOPT_PROTOCOLS is deprecated in libcurl 7.85.0 and newer.
+    curl_easy_setopt(handle, CURLOPT_PROTOCOLS_STR, "http,https");
+#else
     curl_easy_setopt(handle, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+#endif
 
     if (!config_.username.empty()) {
         const auto credentials = config_.username + ":" + config_.password;

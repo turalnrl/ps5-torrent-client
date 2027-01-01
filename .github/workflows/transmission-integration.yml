@@ -1,0 +1,68 @@
+name: Transmission daemon integration
+
+on:
+  push:
+    branches: [ "feature/**" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  transmission-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools and Transmission daemon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libcurl4-openssl-dev nlohmann-json3-dev transmission-daemon curl
+
+      - name: Verify Transmission version
+        run: |
+          transmission-daemon --version
+          version="$(dpkg-query -W -f='${Version}' transmission-daemon)"
+          dpkg --compare-versions "$version" ge 4.1 || {
+            echo "Transmission 4.1+ is required; found $version"
+            exit 1
+          }
+
+      - name: Start isolated Transmission daemon
+        run: |
+          # Stop the package-managed daemon before starting the isolated test instance.
+          sudo systemctl stop transmission-daemon || true
+          config_dir="/tmp/ps5tc-transmission-config"
+          download_dir="/tmp/ps5tc-transmission-downloads"
+          sudo mkdir -p "$config_dir" "$download_dir"
+          sudo chown -R debian-transmission:debian-transmission "$config_dir" "$download_dir"
+          sudo -u debian-transmission transmission-daemon --foreground \
+            --config-dir "$config_dir" \
+            --download-dir "$download_dir" \
+            --rpc-bind-address 127.0.0.1 \
+            --port 9091 \
+            --peerport 51413 > "$RUNNER_TEMP/transmission.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null --write-out '%{http_code}' \
+              http://127.0.0.1:9091/transmission/rpc | grep -q 409; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/transmission.log"
+          exit 1
+
+      - name: Configure integration build
+        run: |
+          cmake -S . -B build \
+            -DPS5TC_BUILD_TESTS=ON \
+            -DPS5TC_WITH_TRANSMISSION_RPC=ON \
+            -DPS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run unit and daemon integration tests
+        env:
+          PS5TC_TRANSMISSION_RPC_URL: http://127.0.0.1:9091/transmission/rpc
+        run: ctest --test-dir build --output-on-failure

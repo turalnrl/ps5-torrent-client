@@ -8,6 +8,7 @@ project(ps5_torrent_client
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
 option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
+option(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS "Build opt-in tests against a running Transmission 4.1+ daemon" OFF)
 
 # Portable C BitTorrent core: deliberately independent of C++ and external libraries.
 add_library(ps5tc_bittorrent STATIC
@@ -25,6 +26,8 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/request_scheduler.c
     src/bittorrent/piece_pipeline.c
     src/bittorrent/peer_stream.c
+    src/bittorrent/peer_coordinator.c
+    src/bittorrent/peer_pool.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -68,8 +71,30 @@ add_executable(ps5-torrent-client
 )
 target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
 
+if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS AND
+   (NOT PS5TC_BUILD_TESTS OR NOT PS5TC_WITH_TRANSMISSION_RPC))
+    message(FATAL_ERROR "Transmission integration tests require PS5TC_BUILD_TESTS=ON and PS5TC_WITH_TRANSMISSION_RPC=ON")
+endif()
+
 if(PS5TC_BUILD_TESTS)
     enable_testing()
+
+if(PS5TC_WITH_TRANSMISSION_RPC)
+    add_executable(ps5tc_transmission_engine_tests tests/test_transmission_engine.cpp)
+    target_link_libraries(ps5tc_transmission_engine_tests PRIVATE ps5tc_core)
+    add_test(NAME ps5tc_transmission_engine_tests COMMAND ps5tc_transmission_engine_tests)
+endif()
+
+if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS)
+    add_executable(ps5tc_transmission_integration_tests
+        tests/integration/test_transmission_rpc_integration.cpp
+    )
+    target_link_libraries(ps5tc_transmission_integration_tests PRIVATE ps5tc_core)
+    add_test(NAME ps5tc_transmission_integration_tests
+             COMMAND ps5tc_transmission_integration_tests)
+    set_tests_properties(ps5tc_transmission_integration_tests PROPERTIES LABELS "integration")
+endif()
+
     add_executable(ps5tc_core_tests tests/test_torrent_manager.cpp)
     target_link_libraries(ps5tc_core_tests PRIVATE ps5tc_core)
     add_test(NAME ps5tc_core_tests COMMAND ps5tc_core_tests)
@@ -129,6 +154,18 @@ if(PS5TC_BUILD_TESTS)
     add_executable(ps5tc_peer_stream_tests tests/test_peer_stream.c)
     target_link_libraries(ps5tc_peer_stream_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_stream_tests COMMAND ps5tc_peer_stream_tests)
+
+    add_executable(ps5tc_peer_coordinator_tests tests/test_peer_coordinator.c)
+    target_link_libraries(ps5tc_peer_coordinator_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_coordinator_tests COMMAND ps5tc_peer_coordinator_tests)
+
+    add_executable(ps5tc_peer_group_tests tests/test_peer_group.c)
+    target_link_libraries(ps5tc_peer_group_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_group_tests COMMAND ps5tc_peer_group_tests)
+
+    add_executable(ps5tc_peer_pool_tests tests/test_peer_pool.c)
+    target_link_libraries(ps5tc_peer_pool_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_pool_tests COMMAND ps5tc_peer_pool_tests)
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     add_executable(ps5tc_ps5_native_probe_test

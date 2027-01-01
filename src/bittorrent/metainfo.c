@@ -83,6 +83,9 @@ static int key_is(const uint8_t *d, span key, const char *s) {
 static int copy_name(const uint8_t *d, span s, char out[PS5TC_METAINFO_NAME_MAX + 1]) {
     size_t n = s.end - s.start;
     if (!n || n > PS5TC_METAINFO_NAME_MAX || memchr(d + s.start, 0, n)) return -1;
+    /* The name becomes a file or directory name: reject path traversal. */
+    if (memchr(d + s.start, '/', n) || memchr(d + s.start, '\\', n) ||
+        (d[s.start] == '.' && (n == 1 || (n == 2 && d[s.start + 1] == '.')))) return -1;
     memcpy(out, d + s.start, n);
     out[n] = '\0';
     return 0;
@@ -125,7 +128,8 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
         if(parse_string(&p,&key)!=0) return -1;
         if(key_is(d,key,"name") || key_is(d,key,"name.utf-8")) {
             if(parse_string(&p,&val)!=0) return -1;
-            if(!have_name && copy_name(d,val,out->name)==0) have_name=1;
+            if(copy_name(d,val,out->name)!=0) return -1;
+            have_name=1;
         } else if(key_is(d,key,"piece length")) {
             if(parse_integer(&p,&iv)!=0 || iv<=0) return -1;
             out->piece_length=(uint64_t)iv; have_piece=1;
@@ -133,10 +137,12 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
             if(parse_string(&p,&val)!=0 || ((val.end-val.start)%20)!=0) return -1;
             out->piece_count=(val.end-val.start)/20; out->piece_hashes=d+val.start; have_pieces=1;
         } else if(key_is(d,key,"length")) {
+            if(have_size) return -1;
             if(parse_integer(&p,&iv)!=0 || iv<0) return -1;
             out->total_length=(uint64_t)iv; have_size=1;
         } else if(key_is(d,key,"files")) {
             span list; parser q;
+            if(have_size) return -1;
             if(skip_value(&p,&list)!=0 || d[list.start]!='l') return -1;
             q.data=d; q.size=list.end; q.pos=list.start+1; q.depth=0;
             out->is_multi_file=1; out->total_length=0;
@@ -160,7 +166,11 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
         } else if(skip_value(&p,NULL)!=0) return -1;
     }
     if(p.pos>=info.end || d[p.pos++]!='e') return -1;
-    return (have_name && have_piece && have_pieces && have_size) ? 0 : -1;
+    if(!have_name || !have_piece || !have_pieces || !have_size) return -1;
+    /* The number of piece hashes must match the content size. */
+    if(out->piece_count != out->total_length/out->piece_length +
+                           (out->total_length%out->piece_length!=0)) return -1;
+    return 0;
 }
 
 int ps5tc_metainfo_parse(const uint8_t *data, size_t size, ps5tc_metainfo *out) {

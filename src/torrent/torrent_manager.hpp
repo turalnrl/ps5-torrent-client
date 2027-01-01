@@ -27,6 +27,14 @@ struct TorrentInfo {
     std::uint64_t download_rate_bps{0};
     std::uint64_t upload_rate_bps{0};
     std::string error_message;
+    std::string warning_message; // non-fatal tracker warning
+};
+
+// Distinguishes an empty torrent list from an engine/RPC failure.
+struct ListTorrentsResult {
+    bool success{false};
+    std::vector<TorrentInfo> torrents;
+    std::string error_message;
 };
 
 struct AddTorrentResult {
@@ -50,7 +58,7 @@ public:
     virtual bool pause(const std::string& torrent_id) = 0;
     virtual bool resume(const std::string& torrent_id) = 0;
     virtual bool remove(const std::string& torrent_id, bool delete_data) = 0;
-    virtual std::vector<TorrentInfo> list() const = 0;
+    virtual ListTorrentsResult list() const = 0;
 };
 
 class TorrentManager {
@@ -68,7 +76,7 @@ public:
     bool pause(const std::string& torrent_id);
     bool resume(const std::string& torrent_id);
     bool remove(const std::string& torrent_id, bool delete_data);
-    std::vector<TorrentInfo> list() const;
+    ListTorrentsResult list() const;
 
 private:
     std::unique_ptr<ITorrentEngine> engine_;

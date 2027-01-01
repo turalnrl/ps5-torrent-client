@@ -16,11 +16,14 @@ public:
     bool pause(const std::string& torrent_id) override;
     bool resume(const std::string& torrent_id) override;
     bool remove(const std::string& torrent_id, bool delete_data) override;
-    std::vector<TorrentInfo> list() const override;
+    ListTorrentsResult list() const override;
 
 private:
     AddTorrentResult add_result(const nlohmann::json& response) const;
     mutable TransmissionRpcClient rpc_;
 };
+
+// Pure mapper exposed for deterministic tests of Transmission's error codes.
+TorrentInfo map_transmission_torrent_info(const nlohmann::json& torrent);
 
 } // namespace ps5tc::torrent

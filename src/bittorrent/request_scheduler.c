@@ -144,6 +144,11 @@ int ps5tc_request_scheduler_set_owner_storage(
         return -1;
     }
     for (size_t i = 0; i < slots; ++i) {
+        if (bit_get(s->requested_bitmap, i)) {
+            return -1; /* Ownership cannot be attached retroactively. */
+        }
+    }
+    for (size_t i = 0; i < slots; ++i) {
         owners[i] = UINT32_MAX;
     }
     s->request_owner = owners;
@@ -158,6 +163,7 @@ int ps5tc_request_scheduler_release_peer(ps5tc_request_scheduler *s,
     int released = 0;
     if (s == NULL || s->requested_bitmap == NULL ||
         s->request_owner == NULL || s->blocks_per_piece == 0 ||
+        peer_index > UINT32_MAX ||
         (size_t)s->piece_count > SIZE_MAX / s->blocks_per_piece) {
         return -1;
     }
@@ -167,8 +173,7 @@ int ps5tc_request_scheduler_release_peer(ps5tc_request_scheduler *s,
     }
     for (size_t i = 0; i < slots; ++i) {
         if (bit_get(s->requested_bitmap, i) &&
-            s->request_owner[i] == (uint32_t)peer_index &&
-            peer_index <= UINT32_MAX) {
+            s->request_owner[i] == (uint32_t)peer_index) {
             bit_clear(s->requested_bitmap, i);
             s->request_owner[i] = UINT32_MAX;
             ++released;

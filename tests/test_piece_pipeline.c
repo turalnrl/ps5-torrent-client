@@ -55,6 +55,7 @@ int main(void)
     ps5tc_piece_assembler assembler;
     ps5tc_piece_pipeline pipeline;
     ps5tc_piece_pipeline_group pipeline_group;
+    ps5tc_piece_pipeline *pipeline_slots[1];
     ps5tc_storage_file files[2] = {
         {"first.bin", 1}, {"second.bin", 2}
     };
@@ -82,7 +83,8 @@ int main(void)
                                      files, 2, local_have,
                                      sizeof(local_have), write_memory,
                                      &output) == 0);
-    pipeline_group.pipelines = &pipeline;
+    pipeline_slots[0] = &pipeline;
+    pipeline_group.pipelines = pipeline_slots;
     pipeline_group.pipeline_count = 1;
 
     assert(ps5tc_piece_pipeline_peer_callback(&pipeline_group, 0, 0,

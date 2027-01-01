@@ -34,10 +34,9 @@ jobs:
           transmission-daemon --foreground \
             --config-dir "$RUNNER_TEMP/transmission-config" \
             --download-dir "$RUNNER_TEMP/transmission-downloads" \
-            --rpc-bind-address 0.0.0.0 \
-            --rpc-port 9091 \
-            --rpc-whitelist-enabled false \
-            --port 51413 > "$RUNNER_TEMP/transmission.log" 2>&1 &
+            --rpc-bind-address 127.0.0.1 \
+            --port 9091 \
+            --peerport 51413 > "$RUNNER_TEMP/transmission.log" 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --silent --output /dev/null --write-out '%{http_code}' \
               http://127.0.0.1:9091/transmission/rpc | grep -q 409; then

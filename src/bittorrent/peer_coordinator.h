@@ -69,6 +69,18 @@ int ps5tc_peer_coordinator_poll_connection(
     ps5tc_peer_coordinator *coordinator,
     uint8_t *receive_buffer, size_t receive_capacity);
 
+/*
+ * Nonblocking receive pump for a group of peers. Each socket adapter must
+ * return -2 from recv_bytes when no data is currently available. Buffers are
+ * caller-owned, with receive_stride bytes reserved per peer. peer_results[i]
+ * receives the per-peer result: frames processed (>= 0), -1 on error, or -2
+ * on orderly disconnect. Returns total frames processed, or -1 for bad args.
+ */
+int ps5tc_peer_group_poll_connections(
+    ps5tc_peer_coordinator *const *peers, size_t peer_count,
+    uint8_t *receive_buffers, size_t receive_stride,
+    size_t receive_capacity, int *peer_results, size_t results_capacity);
+
 /* Assigns this peer's stable index before it participates in group scheduling. */
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *coordinator,
                                           size_t peer_index);

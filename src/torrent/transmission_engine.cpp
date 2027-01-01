@@ -28,7 +28,7 @@ double number_field(const nlohmann::json& object, const char* key) {
 
 TorrentState map_state(const nlohmann::json& torrent) {
     const auto error_code = unsigned_field(torrent, "error");
-    // Tracker warnings do not stop the torrent; tracker/local errors remain errors.
+    // Transmission: 1=tracker warning, 2=tracker error, 3=local error.
     if (error_code == 2 || error_code == 3) return TorrentState::error;
 
     switch (unsigned_field(torrent, "status")) {
@@ -55,6 +55,27 @@ AddTorrentResult exception_result(const std::exception& error) {
 }
 
 } // namespace
+
+TorrentInfo map_transmission_torrent_info(const nlohmann::json& item) {
+    TorrentInfo info;
+    info.id = string_field(item, "hash_string");
+    info.name = string_field(item, "name");
+    info.state = map_state(item);
+    info.progress = number_field(item, "percent_done");
+    info.downloaded_bytes = unsigned_field(item, "downloaded_ever");
+    info.total_bytes = unsigned_field(item, "total_size");
+    info.download_rate_bps = unsigned_field(item, "rate_download");
+    info.upload_rate_bps = unsigned_field(item, "rate_upload");
+
+    const auto error_code = unsigned_field(item, "error");
+    const auto error_message = string_field(item, "error_string");
+    if (error_code == 1) {
+        info.warning_message = error_message;
+    } else if (error_code == 2 || error_code == 3) {
+        info.error_message = error_message;
+    }
+    return info;
+}
 
 TransmissionEngine::TransmissionEngine(TransmissionRpcConfig config)
     : rpc_(std::move(config)) {}
@@ -126,25 +147,9 @@ ListTorrentsResult TransmissionEngine::list() const {
         ListTorrentsResult result{true, {}, {}};
         result.torrents.reserve(it->size());
         for (const auto& item : *it) {
-            TorrentInfo info;
-            info.id = string_field(item, "hash_string");
+            auto info = map_transmission_torrent_info(item);
             if (info.id.empty()) {
                 return ListTorrentsResult{false, {}, "Transmission returned a torrent without a hash"};
-            }
-            info.name = string_field(item, "name");
-            info.state = map_state(item);
-            info.progress = number_field(item, "percent_done");
-            info.downloaded_bytes = unsigned_field(item, "downloaded_ever");
-            info.total_bytes = unsigned_field(item, "total_size");
-            info.download_rate_bps = unsigned_field(item, "rate_download");
-            info.upload_rate_bps = unsigned_field(item, "rate_upload");
-            const auto error_code = unsigned_field(item, "error");
-            if (error_code == 3) {
-                info.error_message = string_field(item, "error_string");
-            } else if (error_code == 2) {
-                info.error_message = string_field(item, "error_string");
-            } else if (error_code == 1) {
-                info.warning_message = string_field(item, "error_string");
             }
             result.torrents.push_back(std::move(info));
         }

@@ -104,17 +104,6 @@ static int unused_send(void *context, const uint8_t *data, size_t length)
     return -1;
 }
 
-static int accept_piece(void *context, uint32_t piece, uint32_t begin,
-                        const uint8_t *data, uint32_t length)
-{
-    (void)context;
-    (void)piece;
-    (void)begin;
-    (void)data;
-    (void)length;
-    return 0;
-}
-
 int main(void)
 {
     fake_socket socket;

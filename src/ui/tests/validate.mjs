@@ -7,7 +7,7 @@ const html = read("../index.html");
 const css = read("../styles.css");
 const app = read("../app.js");
 const mockSource = read("../mock-data.js");
-const locale = JSON.parse(read("../../../../locales/az.json"));
+const locale = JSON.parse(read("../../../locales/az.json"));
 
 for (const id of ["downloads-screen", "add-screen", "download-list", "torrent-file", "magnet-uri", "start-download"]) {
   assert.match(html, new RegExp('id="' + id + '"'), "Missing UI element: " + id);

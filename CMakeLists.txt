@@ -8,6 +8,7 @@ project(ps5_torrent_client
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
 option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
+option(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS "Build opt-in tests against a running Transmission 4.1+ daemon" OFF)
 
 # Portable C BitTorrent core: deliberately independent of C++ and external libraries.
 add_library(ps5tc_bittorrent STATIC
@@ -68,6 +69,19 @@ add_executable(ps5-torrent-client
     src/app/main.cpp
 )
 target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
+
+if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS)
+    if(NOT PS5TC_BUILD_TESTS OR NOT PS5TC_WITH_TRANSMISSION_RPC)
+        message(FATAL_ERROR "Transmission integration tests require PS5TC_BUILD_TESTS=ON and PS5TC_WITH_TRANSMISSION_RPC=ON")
+    endif()
+    add_executable(ps5tc_transmission_integration_tests
+        tests/integration/test_transmission_rpc_integration.cpp
+    )
+    target_link_libraries(ps5tc_transmission_integration_tests PRIVATE ps5tc_core)
+    add_test(NAME ps5tc_transmission_integration_tests
+             COMMAND ps5tc_transmission_integration_tests)
+    set_tests_properties(ps5tc_transmission_integration_tests PROPERTIES LABELS "integration")
+endif()
 
 if(PS5TC_BUILD_TESTS)
     enable_testing()

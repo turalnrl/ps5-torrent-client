@@ -1,0 +1,37 @@
+name: PS5 native TCP adapter compile
+
+on:
+  push:
+    branches: [ "feature/ps5-native-tcp-adapter" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  compile-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install tool dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm make
+
+      - name: Build pinned PS5 payload SDK
+        run: |
+          git clone https://github.com/ps5-payload-dev/sdk.git /tmp/ps5-sdk
+          git -C /tmp/ps5-sdk checkout dfcd88c5
+          make -C /tmp/ps5-sdk DESTDIR="$HOME/ps5sdk" install
+
+      - name: Compile native peer socket adapter
+        run: |
+          "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
+            -Isrc/bittorrent -Iplatform/ps5 \
+            -c platform/ps5/peer_socket_posix.c \
+            -o ps5-peer-socket-posix.o
+
+      - name: Upload adapter object
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5-peer-socket-posix-object
+          path: ps5-peer-socket-posix.o

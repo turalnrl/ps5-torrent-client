@@ -119,8 +119,9 @@ int ps5tc_piece_pipeline_peer_callback(void *context, uint32_t piece_index,
         piece_index >= group->pipeline_count) {
         return -1;
     }
-    pipeline = &group->pipelines[piece_index];
-    if (pipeline->piece_index != piece_index || pipeline->verified) {
+    pipeline = group->pipelines[piece_index];
+    if (pipeline == NULL || pipeline->piece_index != piece_index ||
+        pipeline->verified) {
         return -1;
     }
 

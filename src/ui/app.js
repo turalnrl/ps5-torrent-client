@@ -113,7 +113,11 @@
   $$("[data-screen]").forEach(button => button.addEventListener("click", () => showScreen(button.dataset.screen)));
   $$(".filter").forEach(button => button.addEventListener("click", () => {
     state.filter = button.dataset.filter;
-    $$(".filter").forEach(item => item.classList.toggle("active", item === button));
+    $(".filter").forEach(item => {
+      const selected = item === button;
+      item.classList.toggle("active", selected);
+      item.setAttribute("aria-pressed", String(selected));
+    });
     renderDownloads();
   }));
   $$(".source-option").forEach(button => button.addEventListener("click", () => setSource(button.dataset.source)));

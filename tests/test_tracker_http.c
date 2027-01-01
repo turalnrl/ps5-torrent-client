@@ -54,6 +54,14 @@ int main(void) {
     assert(ps5tc_tracker_http_parse_response(failed, sizeof(failed) - 1,
         peers, 4, &response, failure, sizeof(failure)) == -2);
     assert(strcmp(failure, "unregistered") == 0);
+    {
+        static const uint8_t zero_port[] =
+            "d8:intervali60e5:peers12:" "\\x01\\x02\\x03\\x04\\x00\\x00"
+            "\\x05\\x06\\x07\\x08\\x1a\\xe1" "e";
+        assert(ps5tc_tracker_http_parse_response(zero_port, sizeof(zero_port) - 1,
+            peers, 4, &response, NULL, 0) == 0);
+        assert(response.peer_count == 1 && peers[0].ip[0] == 5);
+    }
     puts("tracker HTTP tests passed");
     return 0;
 }

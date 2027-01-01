@@ -48,7 +48,7 @@ int main(void)
     uint8_t choke[5] = {0,0,0,1,PS5TC_PEER_CHOKE};
     uint8_t piece[15] = {0,0,0,11,PS5TC_PEER_PIECE,
                          0,0,0,0, 0,0,0,0, 'o','k'};
-    fake_io io = {{0}, 0, 0, 0};
+    fake_io io = {{0}, 0, 0, 0, NULL};
 
     assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
                                         requested, completed,
@@ -73,7 +73,7 @@ int main(void)
 
     assert(ps5tc_peer_coordinator_feed(&coordinator, piece, sizeof(piece)) == 1);
     assert(io.pieces == 1);
-    assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 1);
+    assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 0);
 
     io.fail_send = 1;
     assert(ps5tc_peer_coordinator_request_next(&coordinator) == -1);

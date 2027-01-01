@@ -40,7 +40,6 @@ static int decode_base32(const char *s, uint8_t out[20]) {
     }
     return bit==20 && bits==0 ? 0 : -1;
 }
-static int hex_digit(char c) { return hexval(c)>=0; }
 static int decode_dn(const char *s, char *out, size_t cap) {
     size_t n=0;
     if(!out || cap==0) return 0;

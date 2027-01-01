@@ -57,6 +57,7 @@ ctest --test-dir build --output-on-failure
 - Storage path validation against absolute paths and traversal, plus global torrent-range mapping across files
 - Piece-range dispatch to a platform-supplied positional-write callback, including multi-file pieces
 - Block acceptance only for outstanding requests, SHA-1 verification, and commit-after-verification through the storage callback
+- Optional per-block peer ownership tracking and bulk release of outstanding requests when a peer disconnects
 - Incremental peer-wire frame buffering for fragmented and coalesced TCP reads
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
@@ -121,6 +122,11 @@ The portable core validates torrent-relative paths (rejecting absolute paths, dr
 ### Storage write callback
 
 `ps5tc_storage_write_range` dispatches a torrent-global byte range into file-relative positional writes, including pieces that cross file boundaries. The platform callback must guarantee complete writes and securely resolve each relative path beneath a trusted root (no symlink/reparse-point traversal). Return `-1` means validation or the first callback failed; `-2` means a later callback failed after earlier spans may have been written. The caller should retry the full verified piece or use a transactional strategy.
+
+
+### Per-peer request ownership
+
+The request scheduler can optionally use caller-owned `uint32_t` storage to record which peer owns each outstanding block request. `ps5tc_request_scheduler_release_peer` releases only that peer's outstanding requests after a disconnect or timeout; completed blocks belonging to other peers are unaffected. Configure owner storage before scheduling requests. Without owner storage, the scheduler retains its original request/release behavior, but the caller must manage peer-specific cleanup itself.
 
 
 ### Incremental peer-wire stream

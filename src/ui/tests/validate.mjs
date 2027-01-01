@@ -19,6 +19,9 @@ assert.match(app, /ArrowLeft/);
 assert.match(app, /ArrowDown/);
 assert.match(app, /ArrowUp/);
 assert.match(app, /startDownload/);
+assert.match(app, /MAX_TORRENT_BYTES/);
+assert.match(app, /itemPercent/);
+assert.ok(locale.file_too_large, "Torrent size validation message is missing");
 assert.ok(locale.downloads && locale.add_torrent && locale.start_download, "Required Azerbaijani locale strings are missing");
 
 const context = { window: {} };

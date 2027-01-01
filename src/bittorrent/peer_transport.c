@@ -82,6 +82,7 @@ ptrdiff_t ps5tc_peer_connection_receive(ps5tc_peer_connection *connection,
         return -1;
     received = connection->ops.recv_bytes(connection->ops.context,
                                           connection->socket, buffer, capacity);
+    if (received == -2) return -2; /* Nonblocking socket: no data yet. */
     if (received < 0 || (size_t)received > capacity) return -1;
     return received;
 }

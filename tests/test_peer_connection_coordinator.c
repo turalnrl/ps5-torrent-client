@@ -157,6 +157,7 @@ int main(void)
 
     assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
         receive_buffer, sizeof(receive_buffer)) == -2);
+    assert(coordinator.session.peer_choking == 1);
     /* Disconnect releases the peer's outstanding block reservation. */
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 0);
     ps5tc_peer_connection_close(&connection);

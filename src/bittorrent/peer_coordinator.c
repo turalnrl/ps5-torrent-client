@@ -100,6 +100,8 @@ int ps5tc_peer_coordinator_poll_connection(
         return 0; /* Nonblocking socket has no data ready yet. */
     }
     if (received <= 0) {
+        /* Do not let the group scheduler select a disconnected peer. */
+        c->session.peer_choking = 1;
         /* A dead transport must not leave this peer's block reservations stuck. */
         if (ps5tc_request_scheduler_release_peer(c->scheduler,
                                                  c->peer_index) < 0) {
@@ -111,6 +113,7 @@ int ps5tc_peer_coordinator_poll_connection(
         int processed = ps5tc_peer_coordinator_feed(
             c, receive_buffer, (size_t)received);
         if (processed < 0) {
+            c->session.peer_choking = 1;
             (void)ps5tc_request_scheduler_release_peer(c->scheduler,
                                                        c->peer_index);
         }

@@ -140,6 +140,34 @@ int ps5tc_piece_pipeline_peer_callback(void *context, uint32_t piece_index,
     return 0;
 }
 
+
+int ps5tc_piece_pipeline_group_retry_commits(
+    ps5tc_piece_pipeline_group *group,
+    size_t *committed_count, size_t *pending_count)
+{
+    size_t i;
+    size_t committed = 0;
+    size_t pending = 0;
+
+    if (group == NULL || group->pipelines == NULL ||
+        committed_count == NULL || pending_count == NULL) {
+        return -1;
+    }
+    for (i = 0; i < group->pipeline_count; ++i) {
+        ps5tc_piece_pipeline *pipeline = group->pipelines[i];
+        if (pipeline != NULL && pipeline->verified) {
+            if (ps5tc_piece_pipeline_commit(pipeline) == 0) {
+                ++committed;
+            } else {
+                ++pending;
+            }
+        }
+    }
+    *committed_count = committed;
+    *pending_count = pending;
+    return pending == 0 ? 0 : 1;
+}
+
 int ps5tc_piece_pipeline_commit(ps5tc_piece_pipeline *p)
 {
     uint64_t piece_offset;

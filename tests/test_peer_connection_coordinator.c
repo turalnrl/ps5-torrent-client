@@ -11,6 +11,7 @@ typedef struct fake_socket {
     uint8_t outgoing[128];
     size_t sent;
     int closed;
+    int would_block;
 } fake_socket;
 
 static void *fake_connect(void *context, const char *ip, uint16_t port,
@@ -40,6 +41,7 @@ static ptrdiff_t fake_receive(void *context, void *handle,
     fake_socket *socket = (fake_socket *)context;
     size_t remaining;
     assert(handle == socket);
+    if (socket->would_block) return -2;
     remaining = socket->incoming_size - socket->received;
     if (capacity > 2) capacity = 2; /* Exercise fragmented peer messages. */
     if (capacity > remaining) capacity = remaining;
@@ -81,6 +83,7 @@ int main(void)
     ps5tc_peer_socket_ops ops;
     ps5tc_peer_connection connection = {0};
     ps5tc_peer_coordinator coordinator;
+    ps5tc_peer_coordinator *peer_group[1] = {&coordinator};
     ps5tc_request_scheduler scheduler;
     uint8_t hash[20] = {0};
     uint8_t local_id[PS5TC_PEER_ID_SIZE] = {1};
@@ -90,6 +93,8 @@ int main(void)
     uint8_t local_have[1] = {0};
     uint8_t stream_buffer[PS5TC_PEER_STREAM_CAPACITY];
     uint8_t receive_buffer[16];
+    uint8_t group_receive_buffer[16];
+    int peer_results[1] = {99};
     uint8_t requested[1] = {0};
     uint8_t completed[1] = {0};
     uint32_t owners[2];
@@ -141,6 +146,14 @@ int main(void)
     assert(ps5tc_peer_coordinator_request_next(&coordinator) == 1);
     assert(socket.sent == 22);
     assert(socket.outgoing[9] == PS5TC_PEER_REQUEST);
+
+    /* A nonblocking multi-peer pump treats would-block as an idle peer. */
+    socket.would_block = 1;
+    assert(ps5tc_peer_group_poll_connections(peer_group, 1,
+        group_receive_buffer, sizeof(group_receive_buffer),
+        sizeof(group_receive_buffer), peer_results, 1) == 0);
+    assert(peer_results[0] == 0);
+    socket.would_block = 0;
 
     assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
         receive_buffer, sizeof(receive_buffer)) == -2);

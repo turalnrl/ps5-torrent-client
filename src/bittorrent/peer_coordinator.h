@@ -20,6 +20,7 @@ typedef int (*ps5tc_peer_piece_fn)(void *context, uint32_t piece_index,
 
 typedef struct ps5tc_peer_coordinator {
     ps5tc_peer_session session;
+    size_t peer_index; /* Must match this peer's position in a peer group. */
     ps5tc_peer_stream stream;
     ps5tc_request_scheduler *scheduler;
     const uint8_t *local_have_bitmap;
@@ -48,6 +49,20 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *coordinator,
                                 void *send_context,
                                 ps5tc_peer_piece_fn on_piece,
                                 void *piece_context);
+
+/* Assigns this peer's stable index before it participates in group scheduling. */
+int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *coordinator,
+                                          size_t peer_index);
+
+/* Schedules one request across a group of peers and sends it to the selected
+ * peer. peers[i] must have peer_index == i and share scheduler/local bitmap.
+ * session_scratch is caller-owned storage for peer_count session snapshots.
+ * Returns 1 when sent, 0 when no block is available, -1 on error.
+ */
+int ps5tc_peer_group_request_next(ps5tc_peer_coordinator *const *peers,
+                                  size_t peer_count,
+                                  ps5tc_peer_session *session_scratch,
+                                  size_t scratch_capacity);
 
 /* Sets local interest and sends INTERESTED/NOT_INTERESTED. */
 int ps5tc_peer_coordinator_set_interested(ps5tc_peer_coordinator *coordinator,

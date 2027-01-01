@@ -10,6 +10,7 @@ typedef struct fake_io {
     size_t sent_size;
     int fail_send;
     int pieces;
+    ps5tc_request_scheduler *scheduler;
 } fake_io;
 
 static int fake_send(void *context, const uint8_t *data, size_t length)
@@ -25,13 +26,12 @@ static int accept_piece(void *context, uint32_t piece, uint32_t begin,
                         const uint8_t *data, uint32_t length)
 {
     fake_io *io = (fake_io *)context;
-    ps5tc_request_scheduler *scheduler = (ps5tc_request_scheduler *)io->sent;
-    (void)scheduler;
     assert(piece == 0);
     assert(data != NULL && length == 2);
     assert(begin == 0);
     ++io->pieces;
-    return 0;
+    return ps5tc_request_scheduler_mark_received(io->scheduler, piece,
+                                                 begin, length);
 }
 
 int main(void)
@@ -55,6 +55,7 @@ int main(void)
                                         sizeof(requested)) == 0);
     assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners,
                                                       2) == 0);
+    io.scheduler = &scheduler;
     assert(ps5tc_peer_coordinator_init(&coordinator, 1, peer_bits,
                                        sizeof(peer_bits), stream_buffer,
                                        sizeof(stream_buffer), &scheduler,
@@ -74,6 +75,7 @@ int main(void)
     assert(ps5tc_peer_coordinator_feed(&coordinator, piece, sizeof(piece)) == 1);
     assert(io.pieces == 1);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 0);
+    assert(ps5tc_request_scheduler_piece_complete(&scheduler, 0) == 0);
 
     io.fail_send = 1;
     assert(ps5tc_peer_coordinator_request_next(&coordinator) == -1);

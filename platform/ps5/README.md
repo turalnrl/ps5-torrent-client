@@ -75,6 +75,26 @@ rejection, symlink rejection, and use-after-close. The pinned PS5 SDK workflow
 compiles the adapter object; actual storage behavior still requires testing on
 the target console and its mounted data directory.
 
+
+## Native adapter smoke-test ELF
+
+`smoke_test/main.c` is a standalone C test program compiled with the pinned
+PS5 payload SDK. It runs two checks on the console:
+
+- TCP loopback: opens the adapter connection to a local listener, receives a
+  fixed 68-byte preface, sends a test string, receives a reply, and confirms
+  that an idle established socket returns the adapter's would-block result.
+- Filesystem: creates the configured writable root if absent, writes and reads
+  a nested test file, and verifies that a symlink path is rejected.
+
+The default storage root is `/data/ps5tc`. The test leaves
+`/data/ps5tc/smoke/result.bin` as a small evidence file. It sends a final
+system notification and exits nonzero if either test fails.
+
+The GitHub workflow produces an ELF payload artifact. This is a compile
+deliverable, not a signed ps5link native-title folder or a PKG. Actual execution
+on firmware 14.42 remains a separate console-side validation step.
+
 ## Target validation
 
 The candidate ps5link-sdk README currently reports testing on firmware 9.00.

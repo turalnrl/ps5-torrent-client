@@ -37,6 +37,8 @@ int main(void)
                                         16384, requested, completed,
                                         sizeof(requested)) == 0);
     assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners,
+                                                     5) == -1);
+    assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners,
                                                      6) == 0);
 
     /* Piece 0 and 2 are rarest (one peer); lowest index wins. */
@@ -65,6 +67,7 @@ int main(void)
     assert(request.piece_index == 2 && request.peer_index == 1);
     assert(request.begin == 0 && request.length == 8192);
     assert(owners[4] == 1);
+    assert(ps5tc_request_scheduler_release_peer(&scheduler, SIZE_MAX) == -1);
     assert(ps5tc_request_scheduler_release_peer(&scheduler, 0) == 0);
     assert(ps5tc_request_scheduler_release_peer(&scheduler, 1) == 1);
     assert(owners[4] == UINT32_MAX);

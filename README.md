@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, safe storage-path/range-mapping helpers, a callback-based multi-file write dispatcher, and a rarest-first block request scheduler are implemented. A concrete filesystem adapter, socket-driven peer-wire loop and complete torrent download remain unimplemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, safe storage-path/range-mapping helpers, a callback-based multi-file write dispatcher, a rarest-first block request scheduler, and a verified piece-to-storage pipeline are implemented. A concrete filesystem adapter, socket-driven peer-wire loop and complete torrent download remain unimplemented.
 
 ## Planned features
 
@@ -56,6 +56,7 @@ ctest --test-dir build --output-on-failure
 - Piece block assembly with duplicate/misaligned block rejection and SHA-1 verification
 - Storage path validation against absolute paths and traversal, plus global torrent-range mapping across files
 - Piece-range dispatch to a platform-supplied positional-write callback, including multi-file pieces
+- Block acceptance only for outstanding requests, SHA-1 verification, and commit-after-verification through the storage callback
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.
@@ -67,7 +68,7 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 - Full peer-wire session loop over connected sockets and upload/download coordination
 - Concrete filesystem adapter: directory creation, secure file opening, bounded positional writes, flush/sync and resume metadata
 - Magnet metadata exchange (BEP 9)
-- Peer scheduling, piece selection and SHA-1 piece verification
+- Full socket-driven request scheduling and peer-loop coordination
 - Actual multi-file path creation and disk I/O (path validation and range mapping helpers exist, but no filesystem writer)
 - DHT (BEP 5), µTP, protocol encryption and BitTorrent v2
 
@@ -95,9 +96,11 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 8. [x] Peer handshake framing and callback-based TCP handshake exchange
 9. [x] Peer-wire message frame parsing and common message encoders
 10. [x] Peer-session state and incoming message event handling
-11. [x] Portable rarest-first block request scheduler\n12. [ ] Full socket-driven session loop and disk I/O
-12. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
-13. [ ] Persistent state, local HTTP API and Azerbaijani UI
+11. [x] Portable rarest-first block request scheduler
+12. [x] Verified piece assembly and callback-based storage commit pipeline
+13. [ ] Full socket-driven session loop and concrete disk I/O
+14. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
+15. [ ] Persistent state, local HTTP API and Azerbaijani UI
 
 ## License
 

@@ -105,6 +105,69 @@ int ps5tc_piece_pipeline_accept_block(ps5tc_piece_pipeline *p,
     return 0;
 }
 
+
+int ps5tc_piece_pipeline_peer_callback(void *context, uint32_t piece_index,
+                                       uint32_t begin, const uint8_t *data,
+                                       uint32_t length)
+{
+    ps5tc_piece_pipeline_group *group =
+        (ps5tc_piece_pipeline_group *)context;
+    ps5tc_piece_pipeline *pipeline;
+    int result;
+
+    if (group == NULL || group->pipelines == NULL ||
+        piece_index >= group->pipeline_count) {
+        return -1;
+    }
+    pipeline = group->pipelines[piece_index];
+    if (pipeline == NULL || pipeline->piece_index != piece_index ||
+        pipeline->verified) {
+        return -1;
+    }
+
+    result = ps5tc_piece_pipeline_accept_block(pipeline, begin, data, length);
+    if (result == -2) {
+        /* Bad piece hash: the assembler and scheduler have been reset. */
+        return 0;
+    }
+    if (result < 0) {
+        return -1;
+    }
+    if (result == 1 && ps5tc_piece_pipeline_commit(pipeline) != 0) {
+        /* Keep verified bytes in memory; the caller can retry commit. */
+        return 1;
+    }
+    return 0;
+}
+
+
+int ps5tc_piece_pipeline_group_retry_commits(
+    ps5tc_piece_pipeline_group *group,
+    size_t *committed_count, size_t *pending_count)
+{
+    size_t i;
+    size_t committed = 0;
+    size_t pending = 0;
+
+    if (group == NULL || group->pipelines == NULL ||
+        committed_count == NULL || pending_count == NULL) {
+        return -1;
+    }
+    for (i = 0; i < group->pipeline_count; ++i) {
+        ps5tc_piece_pipeline *pipeline = group->pipelines[i];
+        if (pipeline != NULL && pipeline->verified) {
+            if (ps5tc_piece_pipeline_commit(pipeline) == 0) {
+                ++committed;
+            } else {
+                ++pending;
+            }
+        }
+    }
+    *committed_count = committed;
+    *pending_count = pending;
+    return pending == 0 ? 0 : 1;
+}
+
 int ps5tc_piece_pipeline_commit(ps5tc_piece_pipeline *p)
 {
     uint64_t piece_offset;

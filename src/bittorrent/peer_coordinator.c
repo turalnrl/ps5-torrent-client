@@ -1,6 +1,14 @@
 #include "peer_coordinator.h"
 
 #include <string.h>
+#include <limits.h>
+
+static int connection_send(void *context, const uint8_t *data, size_t length)
+{
+    return ps5tc_peer_connection_send((ps5tc_peer_connection *)context,
+                                      data, length);
+}
+
 
 int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
                                 uint32_t piece_count,
@@ -49,6 +57,105 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
     c->on_piece = on_piece;
     c->piece_context = piece_context;
     return 0;
+}
+
+
+int ps5tc_peer_coordinator_attach_connection(
+    ps5tc_peer_coordinator *c, ps5tc_peer_connection *connection)
+{
+    if (c == NULL || connection == NULL || !connection->active ||
+        connection->socket == NULL) {
+        return -1;
+    }
+    c->connection = connection;
+    c->send = connection_send;
+    c->send_context = connection;
+    return 0;
+}
+
+int ps5tc_peer_coordinator_poll_connection(
+    ps5tc_peer_coordinator *c, uint8_t *receive_buffer,
+    size_t receive_capacity)
+{
+    ptrdiff_t received;
+    size_t available;
+
+    if (c == NULL || c->connection == NULL || receive_buffer == NULL ||
+        receive_capacity == 0 || !c->connection->active) {
+        return -1;
+    }
+    if (c->stream.used > c->stream.capacity) {
+        return -1;
+    }
+    available = c->stream.capacity - c->stream.used;
+    if (available == 0) {
+        return -1;
+    }
+    if (receive_capacity > available) {
+        receive_capacity = available;
+    }
+    received = ps5tc_peer_connection_receive(c->connection, receive_buffer,
+                                             receive_capacity);
+    if (received == -2) {
+        return 0; /* Nonblocking socket has no data ready yet. */
+    }
+    if (received <= 0) {
+        /* Do not let the group scheduler select a disconnected peer. */
+        c->session.peer_choking = 1;
+        /* A dead transport must not leave this peer's block reservations stuck. */
+        if (ps5tc_request_scheduler_release_peer(c->scheduler,
+                                                 c->peer_index) < 0) {
+            return -1;
+        }
+        return received == 0 ? -2 : -1;
+    }
+    {
+        int processed = ps5tc_peer_coordinator_feed(
+            c, receive_buffer, (size_t)received);
+        if (processed < 0) {
+            c->session.peer_choking = 1;
+            (void)ps5tc_request_scheduler_release_peer(c->scheduler,
+                                                       c->peer_index);
+        }
+        return processed;
+    }
+}
+
+
+int ps5tc_peer_group_poll_connections(
+    ps5tc_peer_coordinator *const *peers, size_t peer_count,
+    uint8_t *receive_buffers, size_t receive_stride,
+    size_t receive_capacity, int *peer_results, size_t results_capacity)
+{
+    size_t i;
+    int total_frames = 0;
+
+    if (peers == NULL || peer_count == 0 || receive_buffers == NULL ||
+        receive_stride == 0 || receive_capacity == 0 ||
+        receive_capacity > receive_stride || peer_results == NULL ||
+        results_capacity < peer_count ||
+        peer_count - 1 > SIZE_MAX / receive_stride) {
+        return -1;
+    }
+
+    for (i = 0; i < peer_count; ++i) {
+        int result;
+        if (peers[i] == NULL) {
+            result = -1;
+        } else {
+            result = ps5tc_peer_coordinator_poll_connection(
+                peers[i], receive_buffers + i * receive_stride,
+                receive_capacity);
+        }
+        peer_results[i] = result;
+        if (result > 0) {
+            if (total_frames > INT_MAX - result) {
+                return -1;
+            }
+            total_frames += result;
+        }
+    }
+    return total_frames;
 }
 
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *c,

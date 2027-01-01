@@ -2,6 +2,7 @@
 #define PS5TC_PEER_COORDINATOR_H
 
 #include "peer_session.h"
+#include "peer_transport.h"
 #include "peer_stream.h"
 #include "request_scheduler.h"
 
@@ -22,6 +23,7 @@ typedef struct ps5tc_peer_coordinator {
     ps5tc_peer_session session;
     size_t peer_index; /* Must match this peer's position in a peer group. */
     ps5tc_peer_stream stream;
+    ps5tc_peer_connection *connection;
     ps5tc_request_scheduler *scheduler;
     const uint8_t *local_have_bitmap;
     size_t local_have_capacity;
@@ -49,6 +51,35 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *coordinator,
                                 void *send_context,
                                 ps5tc_peer_piece_fn on_piece,
                                 void *piece_context);
+
+/*
+ * Binds an already-handshaken persistent connection to this coordinator.
+ * Subsequent coordinator sends use this connection.
+ */
+int ps5tc_peer_coordinator_attach_connection(
+    ps5tc_peer_coordinator *coordinator,
+    ps5tc_peer_connection *connection);
+
+/*
+ * Reads one TCP chunk from the attached connection and feeds the peer stream.
+ * Returns complete frames processed, 0 for an incomplete frame, -1 on error,
+ * or -2 when the peer closes the connection.
+ */
+int ps5tc_peer_coordinator_poll_connection(
+    ps5tc_peer_coordinator *coordinator,
+    uint8_t *receive_buffer, size_t receive_capacity);
+
+/*
+ * Nonblocking receive pump for a group of peers. Each socket adapter must
+ * return -2 from recv_bytes when no data is currently available. Buffers are
+ * caller-owned, with receive_stride bytes reserved per peer. peer_results[i]
+ * receives the per-peer result: frames processed (>= 0), -1 on error, or -2
+ * on orderly disconnect. Returns total frames processed, or -1 for bad args.
+ */
+int ps5tc_peer_group_poll_connections(
+    ps5tc_peer_coordinator *const *peers, size_t peer_count,
+    uint8_t *receive_buffers, size_t receive_stride,
+    size_t receive_capacity, int *peer_results, size_t results_capacity);
 
 /* Assigns this peer's stable index before it participates in group scheduling. */
 int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *coordinator,

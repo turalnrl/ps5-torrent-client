@@ -1,0 +1,165 @@
+#include "peer_coordinator.h"
+
+#include <string.h>
+
+int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
+                                uint32_t piece_count,
+                                uint8_t *peer_bitmap,
+                                size_t peer_bitmap_capacity,
+                                uint8_t *stream_buffer,
+                                size_t stream_capacity,
+                                ps5tc_request_scheduler *scheduler,
+                                const uint8_t *local_have_bitmap,
+                                size_t local_have_capacity,
+                                ps5tc_peer_send_fn send,
+                                void *send_context,
+                                ps5tc_peer_piece_fn on_piece,
+                                void *piece_context)
+{
+    size_t slots;
+    size_t needed_have;
+
+    if (c == NULL || scheduler == NULL || local_have_bitmap == NULL ||
+        send == NULL || on_piece == NULL || piece_count == 0 ||
+        scheduler->piece_count != piece_count ||
+        scheduler->request_owner == NULL || scheduler->blocks_per_piece == 0 ||
+        (size_t)piece_count > SIZE_MAX / scheduler->blocks_per_piece) {
+        return -1;
+    }
+    slots = (size_t)piece_count * scheduler->blocks_per_piece;
+    needed_have = ((size_t)piece_count + 7U) / 8U;
+    if (scheduler->request_owner_capacity < slots ||
+        local_have_capacity < needed_have) {
+        return -1;
+    }
+
+    memset(c, 0, sizeof(*c));
+    if (ps5tc_peer_session_init(&c->session, piece_count, peer_bitmap,
+                                peer_bitmap_capacity) != 0 ||
+        ps5tc_peer_stream_init(&c->stream, stream_buffer,
+                               stream_capacity) != 0) {
+        return -1;
+    }
+    c->scheduler = scheduler;
+    c->local_have_bitmap = local_have_bitmap;
+    c->local_have_capacity = local_have_capacity;
+    c->send = send;
+    c->send_context = send_context;
+    c->on_piece = on_piece;
+    c->piece_context = piece_context;
+    return 0;
+}
+
+int ps5tc_peer_coordinator_set_interested(ps5tc_peer_coordinator *c,
+                                          int interested)
+{
+    uint8_t message[5];
+    size_t written = 0;
+    uint8_t id;
+
+    if (c == NULL || c->send == NULL) {
+        return -1;
+    }
+    interested = interested != 0;
+    if (c->session.local_interested == interested) {
+        return 0;
+    }
+    id = interested ? PS5TC_PEER_INTERESTED : PS5TC_PEER_NOT_INTERESTED;
+    if (ps5tc_peer_message_encode_control(id, message, sizeof(message),
+                                          &written) != 0 ||
+        c->send(c->send_context, message, written) != 0) {
+        return -1;
+    }
+    return ps5tc_peer_session_set_local_interest(&c->session, interested);
+}
+
+int ps5tc_peer_coordinator_feed(ps5tc_peer_coordinator *c,
+                                const uint8_t *data, size_t length)
+{
+    int processed = 0;
+
+    if (c == NULL || c->scheduler == NULL || c->send == NULL ||
+        c->on_piece == NULL ||
+        ps5tc_peer_stream_feed(&c->stream, data, length) != 0) {
+        return -1;
+    }
+
+    for (;;) {
+        ps5tc_peer_message_view message;
+        ps5tc_peer_event event;
+        int next = ps5tc_peer_stream_next(&c->stream, &message);
+
+        if (next == 0) {
+            break;
+        }
+        if (next == -1) {
+            return -1;
+        }
+        if (next == -2) {
+            if (ps5tc_peer_stream_consume(&c->stream) != 0) {
+                return -1;
+            }
+            ++processed;
+            continue;
+        }
+        if (ps5tc_peer_session_apply(&c->session, &message, &event) != 0) {
+            return -1;
+        }
+
+        if (!message.keep_alive && message.id == PS5TC_PEER_CHOKE) {
+            if (ps5tc_request_scheduler_release_peer(c->scheduler, 0) < 0) {
+                return -1;
+            }
+        } else if (event.type == PS5TC_PEER_EVENT_PIECE) {
+            if (ps5tc_request_scheduler_is_requested(
+                    c->scheduler, event.piece_index, event.begin,
+                    event.block_length) != 1 ||
+                c->on_piece(c->piece_context, event.piece_index, event.begin,
+                            event.block_data, event.block_length) < 0) {
+                return -1;
+            }
+        }
+
+        if (ps5tc_peer_stream_consume(&c->stream) != 0) {
+            return -1;
+        }
+        ++processed;
+    }
+    return processed;
+}
+
+int ps5tc_peer_coordinator_request_next(ps5tc_peer_coordinator *c)
+{
+    ps5tc_block_request request;
+    uint8_t message[17];
+    size_t written = 0;
+    int result;
+
+    if (c == NULL || c->scheduler == NULL || c->send == NULL ||
+        c->session.peer_choking) {
+        return c != NULL && c->session.peer_choking ? 0 : -1;
+    }
+    result = ps5tc_request_scheduler_next(c->scheduler, &c->session, 1,
+                                          c->local_have_bitmap,
+                                          c->local_have_capacity, &request);
+    if (result <= 0) {
+        return result;
+    }
+    if (request.peer_index != 0 ||
+        ps5tc_peer_message_encode_request(PS5TC_PEER_REQUEST,
+                                          request.piece_index, request.begin,
+                                          request.length, message,
+                                          sizeof(message), &written) != 0) {
+        (void)ps5tc_request_scheduler_release(c->scheduler,
+                                              request.piece_index,
+                                              request.begin, request.length);
+        return -1;
+    }
+    if (c->send(c->send_context, message, written) != 0) {
+        (void)ps5tc_request_scheduler_release(c->scheduler,
+                                              request.piece_index,
+                                              request.begin, request.length);
+        return -1;
+    }
+    return 1;
+}

@@ -44,6 +44,8 @@ static void *serve_peer(void *opaque)
     server_context *context = (server_context *)opaque;
     uint8_t incoming[PS5TC_PEER_HANDSHAKE_SIZE];
     uint8_t outgoing[PS5TC_PEER_HANDSHAKE_SIZE];
+    uint8_t remote_reserved[8];
+    uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE];
     uint8_t response[4];
     int client = accept(context->listener, NULL, NULL);
     if (client < 0) {
@@ -52,7 +54,7 @@ static void *serve_peer(void *opaque)
     }
     if (read_exact(client, incoming, sizeof(incoming)) != 0 ||
         ps5tc_peer_handshake_parse(incoming, sizeof(incoming),
-            context->info_hash, NULL, NULL) != 0 ||
+            context->info_hash, remote_reserved, remote_peer_id) != 0 ||
         ps5tc_peer_handshake_build(context->info_hash, context->peer_id,
             NULL, outgoing) != 0 ||
         write_exact(client, outgoing, sizeof(outgoing)) != 0 ||

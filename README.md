@@ -2,7 +2,7 @@
 
 A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, safe storage-path/range-mapping helpers, a callback-based multi-file write dispatcher, a rarest-first block request scheduler, and a verified piece-to-storage pipeline are implemented. A concrete filesystem adapter, socket-driven peer-wire loop and complete torrent download remain unimplemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, safe storage-path/range-mapping helpers, a callback-based multi-file write dispatcher, a rarest-first block request scheduler, a verified piece-to-storage pipeline, and an incremental peer-wire stream decoder are implemented. A concrete filesystem adapter, socket-driven peer-wire loop and complete torrent download remain unimplemented.
 
 ## Planned features
 
@@ -57,6 +57,7 @@ ctest --test-dir build --output-on-failure
 - Storage path validation against absolute paths and traversal, plus global torrent-range mapping across files
 - Piece-range dispatch to a platform-supplied positional-write callback, including multi-file pieces
 - Block acceptance only for outstanding requests, SHA-1 verification, and commit-after-verification through the storage callback
+- Incremental peer-wire frame buffering for fragmented and coalesced TCP reads
 - Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.

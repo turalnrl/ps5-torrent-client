@@ -1,22 +1,61 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(ps5_torrent_client
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "PS5 homebrew torrent client"
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
+option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
+
+# Portable C BitTorrent core: deliberately independent of C++ and external libraries.
+add_library(ps5tc_bittorrent STATIC
+    src/bittorrent/metainfo.c
+    src/bittorrent/magnet.c
+    src/bittorrent/tracker_http.c
+    src/bittorrent/tracker_transport.c
+    src/bittorrent/peer_wire.c
+    src/bittorrent/peer_transport.c
+    src/bittorrent/peer_message.c
+    src/bittorrent/peer_session.c
+    src/bittorrent/piece_assembler.c
+    src/bittorrent/storage_layout.c
+    src/bittorrent/storage_write.c
+    src/bittorrent/request_scheduler.c
+    src/bittorrent/piece_pipeline.c
+    src/bittorrent/peer_stream.c
+)
+target_include_directories(ps5tc_bittorrent PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
+)
+if(MSVC)
+    target_compile_options(ps5tc_bittorrent PRIVATE /W4)
+else()
+    target_compile_options(ps5tc_bittorrent PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 add_library(ps5tc_core
     src/torrent/torrent_manager.cpp
 )
-
 target_include_directories(ps5tc_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-
 target_compile_features(ps5tc_core PUBLIC cxx_std_17)
+
+if(PS5TC_WITH_TRANSMISSION_RPC)
+    find_package(CURL REQUIRED)
+    find_package(nlohmann_json 3.11 REQUIRED)
+    target_sources(ps5tc_core PRIVATE
+        src/torrent/transmission_rpc_client.cpp
+        src/torrent/transmission_engine.cpp
+    )
+    target_link_libraries(ps5tc_core PUBLIC
+        CURL::libcurl
+        nlohmann_json::nlohmann_json
+    )
+    target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_TRANSMISSION_RPC=1)
+endif()
 
 if(MSVC)
     target_compile_options(ps5tc_core PRIVATE /W4 /permissive-)
@@ -31,9 +70,73 @@ target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
 
 if(PS5TC_BUILD_TESTS)
     enable_testing()
-    add_executable(ps5tc_core_tests
-        tests/test_torrent_manager.cpp
-    )
+    add_executable(ps5tc_core_tests tests/test_torrent_manager.cpp)
     target_link_libraries(ps5tc_core_tests PRIVATE ps5tc_core)
     add_test(NAME ps5tc_core_tests COMMAND ps5tc_core_tests)
+
+    add_executable(ps5tc_metainfo_tests tests/test_metainfo.c)
+    target_link_libraries(ps5tc_metainfo_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_metainfo_tests COMMAND ps5tc_metainfo_tests)
+
+    add_executable(ps5tc_magnet_tests tests/test_magnet.c)
+    target_link_libraries(ps5tc_magnet_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_magnet_tests COMMAND ps5tc_magnet_tests)
+
+    add_executable(ps5tc_tracker_http_tests tests/test_tracker_http.c)
+    target_link_libraries(ps5tc_tracker_http_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_tracker_http_tests COMMAND ps5tc_tracker_http_tests)
+
+    add_executable(ps5tc_tracker_transport_tests tests/test_tracker_transport.c)
+    target_link_libraries(ps5tc_tracker_transport_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_tracker_transport_tests COMMAND ps5tc_tracker_transport_tests)
+
+    add_executable(ps5tc_peer_wire_tests tests/test_peer_wire.c)
+    target_link_libraries(ps5tc_peer_wire_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_wire_tests COMMAND ps5tc_peer_wire_tests)
+
+    add_executable(ps5tc_peer_transport_tests tests/test_peer_transport.c)
+    target_link_libraries(ps5tc_peer_transport_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_transport_tests COMMAND ps5tc_peer_transport_tests)
+
+    add_executable(ps5tc_peer_message_tests tests/test_peer_message.c)
+    target_link_libraries(ps5tc_peer_message_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_message_tests COMMAND ps5tc_peer_message_tests)
+
+    add_executable(ps5tc_peer_session_tests tests/test_peer_session.c)
+    target_link_libraries(ps5tc_peer_session_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_session_tests COMMAND ps5tc_peer_session_tests)
+
+    add_executable(ps5tc_piece_assembler_tests tests/test_piece_assembler.c)
+    target_link_libraries(ps5tc_piece_assembler_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_piece_assembler_tests COMMAND ps5tc_piece_assembler_tests)
+
+    add_executable(ps5tc_storage_layout_tests tests/test_storage_layout.c)
+    target_link_libraries(ps5tc_storage_layout_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_storage_layout_tests COMMAND ps5tc_storage_layout_tests)
+
+    add_executable(ps5tc_storage_write_tests tests/test_storage_write.c)
+    target_link_libraries(ps5tc_storage_write_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_storage_write_tests COMMAND ps5tc_storage_write_tests)
+
+    add_executable(ps5tc_request_scheduler_tests tests/test_request_scheduler.c)
+    target_link_libraries(ps5tc_request_scheduler_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_request_scheduler_tests COMMAND ps5tc_request_scheduler_tests)
+
+    add_executable(ps5tc_piece_pipeline_tests tests/test_piece_pipeline.c)
+    target_link_libraries(ps5tc_piece_pipeline_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_piece_pipeline_tests COMMAND ps5tc_piece_pipeline_tests)
+
+    add_executable(ps5tc_peer_stream_tests tests/test_peer_stream.c)
+    target_link_libraries(ps5tc_peer_stream_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_stream_tests COMMAND ps5tc_peer_stream_tests)
+
+    # Host-side smoke test only; this does not test PS5 runtime compatibility.
+    add_executable(ps5tc_ps5_native_probe_test
+        tests/test_ps5_native_entry.c
+        platform/ps5/native_main.c
+    )
+    target_compile_definitions(ps5tc_ps5_native_probe_test PRIVATE
+        PS5TC_NATIVE_ENTRY_TEST=1
+    )
+    add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
 endif()

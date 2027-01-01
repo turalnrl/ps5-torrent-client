@@ -1,0 +1,33 @@
+# PS5 native-title probe
+
+This folder contains the smallest C entry point used to validate the candidate
+ps5link native-title toolchain.
+
+## Why C first?
+
+The candidate [ps5link-sdk](https://github.com/Rufidj/ps5link-sdk) documents
+native C title examples and states that C++ is untested. The separate
+[PS5Dev/PS5SDK](https://github.com/PS5Dev/PS5SDK) project is primarily a payload
+SDK and says it does not currently build full applications or support C++ STL.
+
+The application should not link the existing C++ torrent code into a PS5 target
+until a supported C++ runtime and all required libraries are proven.
+
+## Required external tools
+
+- ps5-payload-sdk, providing `prospero-clang`
+- ps5link-sdk, providing `linker/link_real` and `linker/crt1_ps5.o`
+- SharpProspero, providing the ELF signing utility
+- A firmware-matched, legitimately sourced and signed `sce_module/libc.prx`
+- ShadowMountPlus on the target console
+
+Do not copy proprietary Sony modules into this repository or redistribute them.
+
+## Target validation
+
+The candidate ps5link-sdk README currently reports testing on firmware 9.00.
+The project target is firmware 14.42, so the native title must be tested on that
+exact firmware before any compatibility claim is made.
+
+The documented output is a folder-based title registered through
+ShadowMountPlus. It is not automatically a conventional installable PKG.

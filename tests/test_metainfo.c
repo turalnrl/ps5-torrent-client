@@ -40,6 +40,13 @@ int main(void) {
         assert(ps5tc_metainfo_parse((const uint8_t *)traversal,sizeof(traversal)-1,&m)!=0);
         assert(ps5tc_metainfo_parse((const uint8_t *)mismatch,sizeof(mismatch)-1,&m)!=0);
     }
+    {
+        static const char empty_file[] =
+            "d4:infod6:lengthi0e4:name1:x12:piece lengthi1e6:pieces0:ee";
+        assert(ps5tc_metainfo_parse((const uint8_t *)empty_file,
+                                    sizeof(empty_file)-1,&m)==0);
+        assert(m.total_length==0 && m.piece_count==0);
+    }
     puts("metainfo parser tests passed");
     return 0;
 }

@@ -44,7 +44,8 @@ static int block_slot(const ps5tc_request_scheduler *s, uint32_t piece_index,
     uint32_t block_index;
     uint64_t expected;
 
-    if (s == NULL || out_slot == NULL ||
+    if (s == NULL || out_slot == NULL || s->block_size == 0 ||
+        s->requested_bitmap == NULL || s->completed_bitmap == NULL ||
         piece_size_for(s, piece_index, &piece_size) != 0 ||
         begin % s->block_size != 0 || (uint64_t)begin >= piece_size) {
         return -1;
@@ -99,10 +100,16 @@ int ps5tc_request_scheduler_init(ps5tc_request_scheduler *s,
         return -1;
     }
     slots = (uint64_t)piece_count * blocks;
-    if (slots > (uint64_t)SIZE_MAX * 8U) {
+    if (slots > UINT64_MAX - 7U) {
         return -1;
     }
-    needed = (size_t)((slots + 7U) / 8U);
+    {
+        uint64_t needed64 = (slots + 7U) / 8U;
+        if (needed64 > SIZE_MAX) {
+            return -1;
+        }
+        needed = (size_t)needed64;
+    }
     if (bitmap_capacity < needed) {
         return -1;
     }
@@ -242,6 +249,18 @@ int ps5tc_request_scheduler_release(ps5tc_request_scheduler *s,
     return 0;
 }
 
+int ps5tc_request_scheduler_is_requested(
+    const ps5tc_request_scheduler *s, uint32_t piece_index,
+    uint32_t begin, uint32_t length)
+{
+    size_t slot;
+    if (s == NULL || s->requested_bitmap == NULL ||
+        block_slot(s, piece_index, begin, length, &slot) != 0) {
+        return -1;
+    }
+    return bit_get(s->requested_bitmap, slot) ? 1 : 0;
+}
+
 int ps5tc_request_scheduler_mark_received(ps5tc_request_scheduler *s,
                                           uint32_t piece_index,
                                           uint32_t begin, uint32_t length)
@@ -283,7 +302,7 @@ int ps5tc_request_scheduler_reset_piece(ps5tc_request_scheduler *s,
     if (s == NULL || piece_size_for(s, piece_index, &piece_size) != 0) {
         return -1;
     }
-    blocks = (uint32_t)((piece_size + s->block_size - 1U) / s->block_size);
+    blocks = (uint32_t)(piece_size / s->block_size +\n                        (piece_size % s->block_size != 0));
     for (uint32_t block = 0; block < blocks; ++block) {
         size_t slot = (size_t)piece_index * s->blocks_per_piece + block;
         bit_clear(s->requested_bitmap, slot);

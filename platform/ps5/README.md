@@ -57,6 +57,24 @@ post-handshake nonblocking receive, send, and socket cleanup. The dedicated
 PS5 SDK workflow compiles the adapter object against the pinned SDK headers.
 Neither check replaces an actual native-title run on firmware 14.42.
 
+## Rooted POSIX filesystem adapter
+
+`ps5_storage_posix.c` implements the existing `ps5tc_storage_write_at_fn`
+callback. Initialize a `ps5tc_ps5_storage` with a trusted, pre-created download
+directory and pass `ps5tc_ps5_storage_write_at` plus the storage object to the
+piece pipeline.
+
+The adapter opens the root once and resolves every torrent-relative path using
+directory handles and `openat` with `O_NOFOLLOW`. Missing parent directories
+are created beneath the already-open root. Absolute paths, dot segments,
+backslashes, symlinks, and non-regular destination files are rejected.
+Writes use `pwrite` in a loop to handle short writes and interruptions.
+
+The host test checks nested directory creation, positional writes, traversal
+rejection, symlink rejection, and use-after-close. The pinned PS5 SDK workflow
+compiles the adapter object; actual storage behavior still requires testing on
+the target console and its mounted data directory.
+
 ## Target validation
 
 The candidate ps5link-sdk README currently reports testing on firmware 9.00.

@@ -47,6 +47,20 @@ if(UNIX)
         target_compile_options(ps5tc_ps5_platform PRIVATE -Wall -Wextra -Wpedantic)
     endif()
 endif()
+
+# Secure rooted POSIX filesystem adapter for the PS5 native-title platform.
+if(UNIX)
+    add_library(ps5tc_ps5_storage_platform STATIC
+        platform/ps5/ps5_storage_posix.c
+    )
+    target_include_directories(ps5tc_ps5_storage_platform PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/platform/ps5
+    )
+    target_link_libraries(ps5tc_ps5_storage_platform PUBLIC ps5tc_bittorrent)
+    if(NOT MSVC)
+        target_compile_options(ps5tc_ps5_storage_platform PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
 if(MSVC)
     target_compile_options(ps5tc_bittorrent PRIVATE /W4)
 else()
@@ -187,6 +201,17 @@ endif()
     add_executable(ps5tc_peer_pool_tests tests/test_peer_pool.c)
     target_link_libraries(ps5tc_peer_pool_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_pool_tests COMMAND ps5tc_peer_pool_tests)
+
+    if(UNIX)
+        add_executable(ps5tc_ps5_storage_posix_tests
+            tests/test_ps5_storage_posix.c
+        )
+        target_link_libraries(ps5tc_ps5_storage_posix_tests PRIVATE
+            ps5tc_ps5_storage_platform
+        )
+        add_test(NAME ps5tc_ps5_storage_posix_tests
+                 COMMAND ps5tc_ps5_storage_posix_tests)
+    endif()
 
     # Host-side smoke test only; this does not test PS5 runtime compatibility.
     if(UNIX)

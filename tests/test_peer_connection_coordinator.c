@@ -56,6 +56,14 @@ static void fake_close(void *context, void *handle)
     ++socket->closed;
 }
 
+static int unused_send(void *context, const uint8_t *data, size_t length)
+{
+    (void)context;
+    (void)data;
+    (void)length;
+    return -1;
+}
+
 static int accept_piece(void *context, uint32_t piece, uint32_t begin,
                         const uint8_t *data, uint32_t length)
 {
@@ -108,7 +116,7 @@ int main(void)
     assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners, 1) == 0);
     assert(ps5tc_peer_coordinator_init(&coordinator, 1, peer_bits,
         sizeof(peer_bits), stream_buffer, sizeof(stream_buffer), &scheduler,
-        local_have, sizeof(local_have), NULL, NULL, accept_piece, NULL) == 0);
+        local_have, sizeof(local_have), unused_send, NULL, accept_piece, NULL) == 0);
 
     assert(ps5tc_peer_connection_open(&connection, &ops, "127.0.0.1", 6881,
         1000, hash, local_id, reserved, remote_id) == 0);

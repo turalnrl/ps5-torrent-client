@@ -68,7 +68,7 @@ int main(void)
     assert(ps5tc_request_scheduler_release_peer(&scheduler, 0) == 0);
     assert(ps5tc_request_scheduler_release_peer(&scheduler, 1) == 1);
     assert(owners[4] == UINT32_MAX);
-    assert(ps5tc_request_scheduler_release(&scheduler, 2, 0, 8192) == 0);
+    assert(ps5tc_request_scheduler_release(&scheduler, 2, 0, 8192) == -1);
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.piece_index == 2 && request.begin == 0 && request.length == 8192);

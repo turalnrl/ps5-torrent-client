@@ -302,7 +302,8 @@ int ps5tc_request_scheduler_reset_piece(ps5tc_request_scheduler *s,
     if (s == NULL || piece_size_for(s, piece_index, &piece_size) != 0) {
         return -1;
     }
-    blocks = (uint32_t)(piece_size / s->block_size +\n                        (piece_size % s->block_size != 0));
+    blocks = (uint32_t)(piece_size / s->block_size +
+                        (piece_size % s->block_size != 0));
     for (uint32_t block = 0; block < blocks; ++block) {
         size_t slot = (size_t)piece_index * s->blocks_per_piece + block;
         bit_clear(s->requested_bitmap, slot);

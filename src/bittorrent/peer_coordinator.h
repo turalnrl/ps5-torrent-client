@@ -1,0 +1,74 @@
+#ifndef PS5TC_PEER_COORDINATOR_H
+#define PS5TC_PEER_COORDINATOR_H
+
+#include "peer_session.h"
+#include "peer_stream.h"
+#include "request_scheduler.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef int (*ps5tc_peer_send_fn)(void *context,
+                                  const uint8_t *data, size_t length);
+typedef int (*ps5tc_peer_piece_fn)(void *context, uint32_t piece_index,
+                                   uint32_t begin, const uint8_t *data,
+                                   uint32_t length);
+
+typedef struct ps5tc_peer_coordinator {
+    ps5tc_peer_session session;
+    ps5tc_peer_stream stream;
+    ps5tc_request_scheduler *scheduler;
+    const uint8_t *local_have_bitmap;
+    size_t local_have_capacity;
+    ps5tc_peer_send_fn send;
+    void *send_context;
+    ps5tc_peer_piece_fn on_piece;
+    void *piece_context;
+} ps5tc_peer_coordinator;
+
+/*
+ * Coordinates one already-handshaken peer. The scheduler must have owner
+ * storage configured before requests are issued; this coordinator owns peer
+ * index zero in that scheduler. The caller owns all supplied buffers/state.
+ */
+int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *coordinator,
+                                uint32_t piece_count,
+                                uint8_t *peer_bitmap,
+                                size_t peer_bitmap_capacity,
+                                uint8_t *stream_buffer,
+                                size_t stream_capacity,
+                                ps5tc_request_scheduler *scheduler,
+                                const uint8_t *local_have_bitmap,
+                                size_t local_have_capacity,
+                                ps5tc_peer_send_fn send,
+                                void *send_context,
+                                ps5tc_peer_piece_fn on_piece,
+                                void *piece_context);
+
+/* Sets local interest and sends INTERESTED/NOT_INTERESTED. */
+int ps5tc_peer_coordinator_set_interested(ps5tc_peer_coordinator *coordinator,
+                                          int interested);
+
+/*
+ * Feed bytes received from the peer. Complete messages are processed in order;
+ * unknown extension messages are skipped. Returns number of consumed frames,
+ * or -1 for malformed input, callback failure, or buffer exhaustion.
+ */
+int ps5tc_peer_coordinator_feed(ps5tc_peer_coordinator *coordinator,
+                                const uint8_t *data, size_t length);
+
+/*
+ * Selects and sends one block request for this peer. Returns 1 when sent,
+ * 0 when no block is currently available or peer is choking, -1 on error.
+ * Failed sends release the scheduler reservation.
+ */
+int ps5tc_peer_coordinator_request_next(ps5tc_peer_coordinator *coordinator);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

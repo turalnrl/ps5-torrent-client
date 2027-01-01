@@ -113,7 +113,7 @@ int main(void)
     assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
                                         requested, completed,
                                         sizeof(requested)) == 0);
-    assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners, 1) == 0);
+    assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners, 2) == 0);
     assert(ps5tc_peer_coordinator_init(&coordinator, 1, peer_bits,
         sizeof(peer_bits), stream_buffer, sizeof(stream_buffer), &scheduler,
         local_have, sizeof(local_have), unused_send, NULL, accept_piece, NULL) == 0);

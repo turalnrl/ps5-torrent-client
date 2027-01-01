@@ -84,7 +84,7 @@ static int copy_name(const uint8_t *d, span s, char out[PS5TC_METAINFO_NAME_MAX 
     size_t n = s.end - s.start;
     if (!n || n > PS5TC_METAINFO_NAME_MAX || memchr(d + s.start, 0, n)) return -1;
     /* The name becomes a file or directory name: reject path traversal. */
-    if (memchr(d + s.start, '/', n) || memchr(d + s.start, '\\\\', n) ||
+    if (memchr(d + s.start, '/', n) || memchr(d + s.start, '\\', n) ||
         (d[s.start] == '.' && (n == 1 || (n == 2 && d[s.start + 1] == '.')))) return -1;
     memcpy(out, d + s.start, n);
     out[n] = '\0';

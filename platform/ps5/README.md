@@ -23,6 +23,40 @@ until a supported C++ runtime and all required libraries are proven.
 
 Do not copy proprietary Sony modules into this repository or redistribute them.
 
+## BitTorrent peer TCP adapter
+
+`peer_socket_posix.c` implements the portable peer transport callback contract
+using the BSD/POSIX IPv4 socket API exposed by the candidate PS5 payload SDK.
+
+- IPv4 numeric-address connections use a bounded nonblocking connect followed
+  by a blocking socket for handshake and send operations.
+- The initial BitTorrent handshake read and sends use the caller-provided I/O
+  timeout.
+- After the fixed-size handshake has been consumed, receive switches to
+  `MSG_DONTWAIT`; it returns `-2` when no peer-wire bytes are ready, allowing
+  the multi-peer coordinator pump to continue without blocking on an idle peer.
+- The connection handle is owned by `ps5tc_peer_connection` and released by
+  its existing close callback.
+
+Initialize the adapter and pass the resulting operations to
+`ps5tc_peer_connection_open()`:
+
+```c
+#include "peer_socket_posix.h"
+
+ps5tc_peer_socket_ops socket_ops;
+ps5tc_peer_connection connection = {0};
+
+if (ps5tc_ps5_peer_socket_ops_init(&socket_ops) == 0) {
+    /* Call ps5tc_peer_connection_open(&connection, &socket_ops, ...). */
+}
+```
+
+Host CI exercises a loopback handshake, timeout/error input handling,
+post-handshake nonblocking receive, send, and socket cleanup. The dedicated
+PS5 SDK workflow compiles the adapter object against the pinned SDK headers.
+Neither check replaces an actual native-title run on firmware 14.42.
+
 ## Target validation
 
 The candidate ps5link-sdk README currently reports testing on firmware 9.00.

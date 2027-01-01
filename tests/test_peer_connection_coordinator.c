@@ -86,13 +86,13 @@ int main(void)
     uint8_t local_id[PS5TC_PEER_ID_SIZE] = {1};
     uint8_t remote_id[PS5TC_PEER_ID_SIZE];
     uint8_t reserved[8];
-    uint8_t peer_bits[1] = {0x80};
+    uint8_t peer_bits[1] = {0};
     uint8_t local_have[1] = {0};
     uint8_t stream_buffer[PS5TC_PEER_STREAM_CAPACITY];
     uint8_t receive_buffer[16];
     uint8_t requested[1] = {0};
     uint8_t completed[1] = {0};
-    uint32_t owners[1];
+    uint32_t owners[2];
     uint8_t unchoke[5] = {0, 0, 0, 1, PS5TC_PEER_UNCHOKE};
     size_t i;
 
@@ -121,6 +121,7 @@ int main(void)
     assert(ps5tc_peer_connection_open(&connection, &ops, "127.0.0.1", 6881,
         1000, hash, local_id, reserved, remote_id) == 0);
     assert(socket.closed == 0);
+    peer_bits[0] = 0x80U;
     assert(ps5tc_peer_coordinator_attach_connection(&coordinator,
                                                      &connection) == 0);
     assert(ps5tc_peer_coordinator_set_interested(&coordinator, 1) == 0);

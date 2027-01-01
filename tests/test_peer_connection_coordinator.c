@@ -1,0 +1,139 @@
+#include "peer_coordinator.h"
+
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+
+typedef struct fake_socket {
+    uint8_t incoming[PS5TC_PEER_HANDSHAKE_SIZE + 5];
+    size_t incoming_size;
+    size_t received;
+    uint8_t outgoing[128];
+    size_t sent;
+    int closed;
+} fake_socket;
+
+static void *fake_connect(void *context, const char *ip, uint16_t port,
+                          uint32_t timeout_ms)
+{
+    fake_socket *socket = (fake_socket *)context;
+    assert(strcmp(ip, "127.0.0.1") == 0);
+    assert(port == 6881 && timeout_ms == 1000);
+    return socket;
+}
+
+static ptrdiff_t fake_send(void *context, void *handle,
+                           const uint8_t *data, size_t length)
+{
+    fake_socket *socket = (fake_socket *)context;
+    assert(handle == socket);
+    if (length > 3) length = 3; /* Exercise partial TCP writes. */
+    assert(length <= sizeof(socket->outgoing) - socket->sent);
+    memcpy(socket->outgoing + socket->sent, data, length);
+    socket->sent += length;
+    return (ptrdiff_t)length;
+}
+
+static ptrdiff_t fake_receive(void *context, void *handle,
+                              uint8_t *data, size_t capacity)
+{
+    fake_socket *socket = (fake_socket *)context;
+    size_t remaining;
+    assert(handle == socket);
+    remaining = socket->incoming_size - socket->received;
+    if (capacity > 2) capacity = 2; /* Exercise fragmented peer messages. */
+    if (capacity > remaining) capacity = remaining;
+    if (capacity == 0) return 0;
+    memcpy(data, socket->incoming + socket->received, capacity);
+    socket->received += capacity;
+    return (ptrdiff_t)capacity;
+}
+
+static void fake_close(void *context, void *handle)
+{
+    fake_socket *socket = (fake_socket *)context;
+    assert(handle == socket);
+    ++socket->closed;
+}
+
+static int accept_piece(void *context, uint32_t piece, uint32_t begin,
+                        const uint8_t *data, uint32_t length)
+{
+    (void)context;
+    (void)piece;
+    (void)begin;
+    (void)data;
+    (void)length;
+    return 0;
+}
+
+int main(void)
+{
+    fake_socket socket;
+    ps5tc_peer_socket_ops ops;
+    ps5tc_peer_connection connection = {0};
+    ps5tc_peer_coordinator coordinator;
+    ps5tc_request_scheduler scheduler;
+    uint8_t hash[20] = {0};
+    uint8_t local_id[PS5TC_PEER_ID_SIZE] = {1};
+    uint8_t remote_id[PS5TC_PEER_ID_SIZE];
+    uint8_t reserved[8];
+    uint8_t peer_bits[1] = {0x80};
+    uint8_t local_have[1] = {0};
+    uint8_t stream_buffer[PS5TC_PEER_STREAM_CAPACITY];
+    uint8_t receive_buffer[16];
+    uint8_t requested[1] = {0};
+    uint8_t completed[1] = {0};
+    uint32_t owners[1];
+    uint8_t unchoke[5] = {0, 0, 0, 1, PS5TC_PEER_UNCHOKE};
+    size_t i;
+
+    memset(&socket, 0, sizeof(socket));
+    for (i = 0; i < 20; ++i) remote_id[i] = (uint8_t)(90 + i);
+    assert(ps5tc_peer_handshake_build(hash, remote_id, NULL,
+                                      socket.incoming) == 0);
+    memcpy(socket.incoming + PS5TC_PEER_HANDSHAKE_SIZE,
+           unchoke, sizeof(unchoke));
+    socket.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE + sizeof(unchoke);
+
+    ops.context = &socket;
+    ops.connect_peer = fake_connect;
+    ops.send_bytes = fake_send;
+    ops.recv_bytes = fake_receive;
+    ops.close_peer = fake_close;
+
+    assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
+                                        requested, completed,
+                                        sizeof(requested)) == 0);
+    assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners, 1) == 0);
+    assert(ps5tc_peer_coordinator_init(&coordinator, 1, peer_bits,
+        sizeof(peer_bits), stream_buffer, sizeof(stream_buffer), &scheduler,
+        local_have, sizeof(local_have), NULL, NULL, accept_piece, NULL) == 0);
+
+    assert(ps5tc_peer_connection_open(&connection, &ops, "127.0.0.1", 6881,
+        1000, hash, local_id, reserved, remote_id) == 0);
+    assert(socket.closed == 0);
+    assert(ps5tc_peer_coordinator_attach_connection(&coordinator,
+                                                     &connection) == 0);
+    assert(ps5tc_peer_coordinator_set_interested(&coordinator, 1) == 0);
+    assert(socket.sent == 5 && socket.outgoing[4] == PS5TC_PEER_INTERESTED);
+
+    /* Fragmented TCP reads are accumulated by the peer stream. */
+    assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
+        receive_buffer, sizeof(receive_buffer)) == 0);
+    assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
+        receive_buffer, sizeof(receive_buffer)) == 0);
+    assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
+        receive_buffer, sizeof(receive_buffer)) == 1);
+    assert(coordinator.session.peer_choking == 0);
+
+    assert(ps5tc_peer_coordinator_request_next(&coordinator) == 1);
+    assert(socket.sent == 22);
+    assert(socket.outgoing[9] == PS5TC_PEER_REQUEST);
+
+    assert(ps5tc_peer_coordinator_poll_connection(&coordinator,
+        receive_buffer, sizeof(receive_buffer)) == -2);
+    ps5tc_peer_connection_close(&connection);
+    assert(socket.closed == 1);
+    return 0;
+}

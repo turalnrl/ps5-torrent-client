@@ -20,6 +20,7 @@ int main(void)
     uint8_t local_have[1] = {0};
     uint8_t requested[1] = {0};
     uint8_t completed[1] = {0};
+    uint32_t owners[6];
 
     assert(ps5tc_peer_session_init(&peers[0], 3, peer_a_bits,
                                    sizeof(peer_a_bits)) == 0);
@@ -35,6 +36,8 @@ int main(void)
     assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 73728,
                                         16384, requested, completed,
                                         sizeof(requested)) == 0);
+    assert(ps5tc_request_scheduler_set_owner_storage(&scheduler, owners,
+                                                     6) == 0);
 
     /* Piece 0 and 2 are rarest (one peer); lowest index wins. */
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
@@ -42,21 +45,29 @@ int main(void)
     assert(request.peer_index == 0);
     assert(request.piece_index == 0);
     assert(request.begin == 0 && request.length == 16384);
+    assert(owners[0] == 0);
 
     /* A second request cannot duplicate the outstanding first block. */
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.piece_index == 0 && request.begin == 16384);
+    assert(owners[1] == 0);
     assert(ps5tc_request_scheduler_mark_received(&scheduler, 0, 0, 16384) == 0);
     assert(ps5tc_request_scheduler_mark_received(&scheduler, 0, 16384, 16384) == 0);
     assert(ps5tc_request_scheduler_piece_complete(&scheduler, 0) == 1);
     set_piece(local_have, 0);
 
+    /* Peer 1 owns the next rare-piece request; releasing peer 0 must not
+       disturb it or already completed blocks. */
     /* Piece 2 is now rarer than piece 1, and the final piece is short. */
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.piece_index == 2 && request.peer_index == 1);
     assert(request.begin == 0 && request.length == 8192);
+    assert(owners[4] == 1);
+    assert(ps5tc_request_scheduler_release_peer(&scheduler, 0) == 0);
+    assert(ps5tc_request_scheduler_release_peer(&scheduler, 1) == 1);
+    assert(owners[4] == UINT32_MAX);
     assert(ps5tc_request_scheduler_release(&scheduler, 2, 0, 8192) == 0);
     assert(ps5tc_request_scheduler_next(&scheduler, peers, 2, local_have,
                                         sizeof(local_have), &request) == 1);

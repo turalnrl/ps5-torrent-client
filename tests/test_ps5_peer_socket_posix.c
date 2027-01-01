@@ -58,9 +58,9 @@ static void *serve_peer(void *opaque)
         ps5tc_peer_handshake_build(context->info_hash, context->peer_id,
             NULL, outgoing) != 0 ||
         write_exact(client, outgoing, sizeof(outgoing)) != 0 ||
-        write_exact(client, (const uint8_t *)"data", 4) != 0 ||
         read_exact(client, response, sizeof(response)) != 0 ||
-        memcmp(response, "pong", 4) != 0) {
+        memcmp(response, "pong", 4) != 0 ||
+        write_exact(client, (const uint8_t *)"data", 4) != 0) {
         context->result = -1;
     } else {
         context->result = 0;
@@ -103,11 +103,17 @@ int main(void)
     assert(pthread_create(&thread, NULL, serve_peer, &server) == 0);
 
     assert(ps5tc_ps5_peer_socket_ops_init(&ops) == 0);
+    assert(ps5tc_peer_connection_open(&connection, &ops, "not-an-ip",
+        ntohs(address.sin_port), 2000, server.info_hash, local_peer_id,
+        remote_reserved, remote_peer_id) == -2);
     assert(ps5tc_peer_connection_open(&connection, &ops, "127.0.0.1",
         ntohs(address.sin_port), 2000, server.info_hash, local_peer_id,
         remote_reserved, remote_peer_id) == 0);
     assert(connection.active == 1);
     assert(memcmp(remote_peer_id, server.peer_id, sizeof(remote_peer_id)) == 0);
+    /* The server waits for pong, so no post-handshake bytes are available. */
+    assert(ps5tc_peer_connection_receive(&connection, buffer,
+                                         sizeof(buffer)) == -2);
 
     assert(ps5tc_peer_connection_send(&connection,
         (const uint8_t *)"pong", 4) == 0);

@@ -1,6 +1,7 @@
 #include "peer_socket_posix.h"
 
 #include <arpa/inet.h>
+#include <netinet/in.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>

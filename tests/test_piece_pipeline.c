@@ -67,6 +67,8 @@ int main(void)
     uint8_t piece_buffer[3] = {0};
     uint8_t assembler_bitmap[1] = {0};
     memory_files output = {{0}, {0}, 1};
+    size_t committed_count = 0;
+    size_t pending_count = 0;
 
     assert(ps5tc_peer_session_init(&peer, 1, peer_bitmap,
                                    sizeof(peer_bitmap)) == 0);
@@ -102,8 +104,10 @@ int main(void)
         request.begin, final_block, request.length) == 1);
     assert(pipeline.verified == 1);
     assert(local_have[0] == 0);
-    /* The callback already exercised the failed write; retry now succeeds. */
-    assert(ps5tc_piece_pipeline_commit(&pipeline) == 0);
+    /* Retry the verified write through the active-pipeline group. */
+    assert(ps5tc_piece_pipeline_group_retry_commits(&pipeline_group,
+        &committed_count, &pending_count) == 0);
+    assert(committed_count == 1 && pending_count == 0);
     assert(local_have[0] == 0x80U);
     assert(output.first[0] == 'a');
     assert(output.second[0] == 'b' && output.second[1] == 'c');

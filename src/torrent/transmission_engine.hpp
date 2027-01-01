@@ -16,7 +16,7 @@ public:
     bool pause(const std::string& torrent_id) override;
     bool resume(const std::string& torrent_id) override;
     bool remove(const std::string& torrent_id, bool delete_data) override;
-    std::vector<TorrentInfo> list() const override;
+    ListTorrentsResult list() const override;
 
 private:
     AddTorrentResult add_result(const nlohmann::json& response) const;

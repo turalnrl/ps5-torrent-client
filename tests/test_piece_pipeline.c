@@ -54,6 +54,7 @@ int main(void)
     ps5tc_request_scheduler scheduler;
     ps5tc_piece_assembler assembler;
     ps5tc_piece_pipeline pipeline;
+    ps5tc_piece_pipeline_group pipeline_group;
     ps5tc_storage_file files[2] = {
         {"first.bin", 1}, {"second.bin", 2}
     };
@@ -81,18 +82,23 @@ int main(void)
                                      files, 2, local_have,
                                      sizeof(local_have), write_memory,
                                      &output) == 0);
+    pipeline_group.pipelines = &pipeline;
+    pipeline_group.pipeline_count = 1;
 
-    assert(ps5tc_piece_pipeline_accept_block(&pipeline, 0, first_block, 2) == -1);
+    assert(ps5tc_piece_pipeline_peer_callback(&pipeline_group, 0, 0,
+                                               first_block, 2) == -1);
     assert(ps5tc_request_scheduler_next(&scheduler, &peer, 1, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.begin == 0 && request.length == 2);
-    assert(ps5tc_piece_pipeline_accept_block(&pipeline, request.begin,
-                                             first_block, request.length) == 0);
+    assert(ps5tc_piece_pipeline_peer_callback(&pipeline_group, 0,
+        request.begin, first_block, request.length) == 0);
     assert(ps5tc_request_scheduler_next(&scheduler, &peer, 1, local_have,
                                         sizeof(local_have), &request) == 1);
     assert(request.begin == 2 && request.length == 1);
-    assert(ps5tc_piece_pipeline_accept_block(&pipeline, request.begin,
-                                             final_block, request.length) == 1);
+    /* Storage fails once: callback retains verified data for commit retry. */
+    assert(ps5tc_piece_pipeline_peer_callback(&pipeline_group, 0,
+        request.begin, final_block, request.length) == 1);
+    assert(pipeline.verified == 1);
     assert(local_have[0] == 0);
     assert(ps5tc_piece_pipeline_commit(&pipeline) == -1);
     assert(local_have[0] == 0);

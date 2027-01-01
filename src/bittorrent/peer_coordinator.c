@@ -40,6 +40,7 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
                                stream_capacity) != 0) {
         return -1;
     }
+    c->peer_index = 0;
     c->scheduler = scheduler;
     c->local_have_bitmap = local_have_bitmap;
     c->local_have_capacity = local_have_capacity;
@@ -47,6 +48,16 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
     c->send_context = send_context;
     c->on_piece = on_piece;
     c->piece_context = piece_context;
+    return 0;
+}
+
+int ps5tc_peer_coordinator_set_peer_index(ps5tc_peer_coordinator *c,
+                                          size_t peer_index)
+{
+    if (c == NULL || c->scheduler == NULL || peer_index > UINT32_MAX) {
+        return -1;
+    }
+    c->peer_index = peer_index;
     return 0;
 }
 
@@ -107,13 +118,13 @@ int ps5tc_peer_coordinator_feed(ps5tc_peer_coordinator *c,
         }
 
         if (!message.keep_alive && message.id == PS5TC_PEER_CHOKE) {
-            if (ps5tc_request_scheduler_release_peer(c->scheduler, 0) < 0) {
+            if (ps5tc_request_scheduler_release_peer(c->scheduler, c->peer_index) < 0) {
                 return -1;
             }
         } else if (event.type == PS5TC_PEER_EVENT_PIECE) {
-            if (ps5tc_request_scheduler_is_requested(
-                    c->scheduler, event.piece_index, event.begin,
-                    event.block_length) != 1 ||
+            if (ps5tc_request_scheduler_is_requested_by_peer(
+                    c->scheduler, c->peer_index, event.piece_index,
+                    event.begin, event.block_length) != 1 ||
                 c->on_piece(c->piece_context, event.piece_index, event.begin,
                             event.block_data, event.block_length) < 0) {
                 return -1;
@@ -163,3 +174,61 @@ int ps5tc_peer_coordinator_request_next(ps5tc_peer_coordinator *c)
     }
     return 1;
 }
+
+int ps5tc_peer_group_request_next(ps5tc_peer_coordinator *const *peers,
+                                  size_t peer_count,
+                                  ps5tc_peer_session *session_scratch,
+                                  size_t scratch_capacity)
+{
+    ps5tc_request_scheduler *scheduler;
+    const uint8_t *local_have;
+    size_t local_have_capacity;
+    ps5tc_block_request request;
+    uint8_t message[17];
+    size_t written = 0;
+    int result;
+
+    if (peers == NULL || peer_count == 0 || peer_count > UINT32_MAX ||
+        session_scratch == NULL || scratch_capacity < peer_count ||
+        peers[0] == NULL || peers[0]->scheduler == NULL) {
+        return -1;
+    }
+
+    scheduler = peers[0]->scheduler;
+    local_have = peers[0]->local_have_bitmap;
+    local_have_capacity = peers[0]->local_have_capacity;
+
+    for (size_t i = 0; i < peer_count; ++i) {
+        if (peers[i] == NULL || peers[i]->scheduler != scheduler ||
+            peers[i]->peer_index != i || peers[i]->send == NULL ||
+            peers[i]->local_have_bitmap != local_have ||
+            peers[i]->local_have_capacity != local_have_capacity) {
+            return -1;
+        }
+        session_scratch[i] = peers[i]->session;
+    }
+
+    result = ps5tc_request_scheduler_next(scheduler, session_scratch,
+                                          peer_count, local_have,
+                                          local_have_capacity, &request);
+    if (result <= 0) {
+        return result;
+    }
+    if (request.peer_index >= peer_count ||
+        ps5tc_peer_message_encode_request(PS5TC_PEER_REQUEST,
+                                          request.piece_index, request.begin,
+                                          request.length, message,
+                                          sizeof(message), &written) != 0) {
+        (void)ps5tc_request_scheduler_release(scheduler, request.piece_index,
+                                              request.begin, request.length);
+        return -1;
+    }
+    if (peers[request.peer_index]->send(
+            peers[request.peer_index]->send_context, message, written) != 0) {
+        (void)ps5tc_request_scheduler_release(scheduler, request.piece_index,
+                                              request.begin, request.length);
+        return -1;
+    }
+    return 1;
+}
+

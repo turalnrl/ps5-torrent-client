@@ -71,13 +71,16 @@ int ps5tc_metadata_download_apply(ps5tc_metadata_download *d,
     if (!d || !d->assembler || !m || d->failed || d->complete ||
         m->piece >= d->assembler->block_count) return -1;
     piece = m->piece;
+    if (d->attempts[piece] == 0) return -1;
     if (m->type == PS5TC_UT_METADATA_REJECT) {
+        if (d->assembler->received_bitmap[piece / 8u] &
+            (uint8_t)(0x80u >> (piece % 8u))) return -1;
         d->in_flight[piece] = 0;
         d->rejected[piece] = 1;
         return 0;
     }
     if (m->type != PS5TC_UT_METADATA_DATA || !m->block ||
-        !d->in_flight[piece]) return -1;
+        d->rejected[piece]) return -1;
     added = ps5tc_metadata_assembler_add(d->assembler, piece,
                                          m->block, m->block_size);
     if (added < 0) {

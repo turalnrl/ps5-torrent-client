@@ -329,6 +329,12 @@ int HttpServer::run() {
         ::close(listen_fd_); listen_fd_ = -1;
         throw std::runtime_error("Invalid HTTP bind address");
     }
+    if ((ntohl(address.sin_addr.s_addr) >> 24U) != 127U &&
+        config_.bearer_token.empty()) {
+        ::close(listen_fd_); listen_fd_ = -1;
+        throw std::runtime_error(
+            "PS5TC_HTTP_TOKEN is required when the HTTP server binds beyond loopback");
+    }
     if (::bind(listen_fd_, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 ||
         ::listen(listen_fd_, config_.backlog) != 0) {
         const auto message = std::string("Unable to bind HTTP server: ") + std::strerror(errno);

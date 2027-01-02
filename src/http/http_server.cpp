@@ -203,6 +203,12 @@ Response static_response(const Request& request, const HttpServerConfig& config)
     return Response{200, mime_type(relative), std::move(body)};
 }
 
+bool is_loopback_bind(const std::string& address) {
+    in_addr parsed{};
+    return ::inet_pton(AF_INET, address.c_str(), &parsed) == 1 &&
+           (ntohl(parsed.s_addr) >> 24U) == 127U;
+}
+
 bool authorized(const Request& request, const HttpServerConfig& config) {
     return config.bearer_token.empty() ||
         request.authorization == "Bearer " + config.bearer_token;
@@ -311,8 +317,7 @@ Response handle_api(const Request& request, torrent::TorrentManager& manager,
 
 HttpServer::HttpServer(torrent::TorrentManager& manager, HttpServerConfig config)
     : manager_(manager), config_(std::move(config)) {
-    if (config_.bind_address != "127.0.0.1" && config_.bind_address != "::1" &&
-        config_.bearer_token.empty()) {
+    if (!is_loopback_bind(config_.bind_address) && config_.bearer_token.empty()) {
         throw std::invalid_argument("PS5TC_HTTP_TOKEN is required when binding beyond localhost");
     }
 }
@@ -328,12 +333,6 @@ int HttpServer::run() {
     if (::inet_pton(AF_INET, config_.bind_address.c_str(), &address.sin_addr) != 1) {
         ::close(listen_fd_); listen_fd_ = -1;
         throw std::runtime_error("Invalid HTTP bind address");
-    }
-    if ((ntohl(address.sin_addr.s_addr) >> 24U) != 127U &&
-        config_.bearer_token.empty()) {
-        ::close(listen_fd_); listen_fd_ = -1;
-        throw std::runtime_error(
-            "PS5TC_HTTP_TOKEN is required when the HTTP server binds beyond loopback");
     }
     if (::bind(listen_fd_, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 ||
         ::listen(listen_fd_, config_.backlog) != 0) {

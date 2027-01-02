@@ -2,6 +2,7 @@
 #define PS5TC_METADATA_DOWNLOAD_H
 
 #include "metadata_assembler.h"
+#include "peer_extension.h"
 
 #ifdef __cplusplus
 extern "C" {

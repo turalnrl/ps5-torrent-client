@@ -52,8 +52,9 @@ int ps5tc_download_session_add_peers(ps5tc_download_session *session,
 
 /* Performs a started/periodic/completed HTTP tracker announce through a
  * caller-provided HTTP(S) GET adapter, then adds returned compact IPv4 peers.
- * The caller must already have an inbound listener bound to listen_port; this
- * session currently manages outbound peer connections only. Returns the number
+ * The session must have been created with listener_ops and a matching
+ * peer_runtime.listen_port; it opens and manages that inbound listener.
+ * Returns the number
  * of newly added peers, or the tracker transport/parser error. */
 int ps5tc_download_session_announce(
     ps5tc_download_session *session,

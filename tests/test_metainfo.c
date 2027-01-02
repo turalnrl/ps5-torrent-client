@@ -82,6 +82,17 @@ int main(void) {
                                     sizeof(unsafe_multi)-1,&multi_info)!=0);
     }
 
+    {
+        static const char with_announce[] =
+            "d8:announce31:http://tracker.example/announce"
+            "4:infod6:lengthi1e4:name1:x12:piece lengthi1e"
+            "6:pieces20:00000000000000000000ee";
+        assert(ps5tc_metainfo_parse((const uint8_t *)with_announce,
+                                    sizeof(with_announce)-1,&m)==0);
+        assert(strcmp(m.announce_url,
+                      "http://tracker.example/announce")==0);
+    }
+
     puts("metainfo parser tests passed");
     return 0;
 }

@@ -92,8 +92,8 @@ cmake --build build
 Set `PS5TC_RPC_URL` (default `http://127.0.0.1:9091/transmission/rpc`),
 then run `build/ps5-torrent-client`. The default HTTP bind is
 `127.0.0.1:8080`. To access it from another device on the LAN, set
-`PS5TC_HTTP_BIND=0.0.0.0` and a strong `PS5TC_HTTP_TOKEN`; the server refuses
-non-loopback binds without a token. Open
+`PS5TC_HTTP_BIND=0.0.0.0` and a random `PS5TC_HTTP_TOKEN` of at least 32 characters; the server refuses
+non-loopback binds without a sufficiently long token. Open
 `http://<computer-ip>:8080/src/ui/` and enter the same token in the UI's API
 token field. Keep the token private.
 

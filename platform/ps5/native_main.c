@@ -69,7 +69,7 @@ static int read_torrent(uint8_t **data, size_t *size) {
     if (!data || !size) return -1;
     *data = NULL;
     *size = 0;
-    fd = open(TORRENT_FILE, O_RDONLY);
+    fd = open(TORRENT_FILE, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
         st.st_size <= 0 || st.st_size > 16 * 1024 * 1024) {
         if (fd >= 0) close(fd);

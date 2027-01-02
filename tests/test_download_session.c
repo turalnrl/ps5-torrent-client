@@ -12,6 +12,7 @@ typedef struct fake_socket {
     uint8_t outgoing[512];
     size_t sent;
     int closed;
+    int listener_closed;
 } fake_socket;
 
 typedef struct memory_store {
@@ -26,6 +27,26 @@ static void *fake_connect(void *context, const char *ip, uint16_t port,
     assert(strcmp(ip, "198.51.100.5") == 0);
     assert(port == 51413 && timeout_ms == 1000);
     return socket;
+}
+
+static void *fake_open_listener(void *context, uint16_t port,
+                                uint32_t backlog) {
+    assert(port == 6881 && backlog > 0);
+    return context;
+}
+
+static int fake_accept_peer(void *context, void *listener, void **accepted,
+                            char ipv4[16], uint16_t *port,
+                            uint32_t timeout_ms) {
+    assert(context == listener && accepted && ipv4 && port && timeout_ms == 1000);
+    *accepted = NULL;
+    return 0;
+}
+
+static void fake_close_listener(void *context, void *listener) {
+    fake_socket *socket = (fake_socket *)context;
+    assert(context == listener);
+    ++socket->listener_closed;
 }
 
 static ptrdiff_t fake_send(void *context, void *handle,
@@ -128,6 +149,7 @@ int main(void) {
     fake_socket socket;
     memory_store store = {{0}};
     ps5tc_peer_socket_ops ops;
+    ps5tc_peer_listener_ops listener_ops;
     ps5tc_download_session *session = NULL;
     ps5tc_download_session_config config;
     ps5tc_download_progress progress;
@@ -154,10 +176,16 @@ int main(void) {
     ops.send_bytes = fake_send;
     ops.recv_bytes = fake_receive;
     ops.close_peer = fake_close;
+    memset(&listener_ops, 0, sizeof(listener_ops));
+    listener_ops.context = &socket;
+    listener_ops.open_listener = fake_open_listener;
+    listener_ops.accept_peer = fake_accept_peer;
+    listener_ops.close_listener = fake_close_listener;
 
     memset(&config, 0, sizeof(config));
     config.block_size = 2;
     config.peer_runtime.max_peers = 1;
+    config.peer_runtime.listen_port = 6881;
     config.peer_runtime.connect_timeout_ms = 1000;
     config.peer_runtime.max_connect_attempts = 3;
     config.peer_runtime.initial_backoff_ms = 100;
@@ -166,7 +194,7 @@ int main(void) {
     config.peer_runtime.receive_capacity = 64;
 
     assert(ps5tc_download_session_create(&session, torrent, sizeof(torrent),
-        local_peer_id, &ops, NULL, write_memory, &store, &config) == 0);
+        local_peer_id, &ops, &listener_ops, write_memory, &store, &config) == 0);
     meta = ps5tc_download_session_metainfo(session);
     assert(meta && meta->total_length == 4 && meta->piece_count == 1);
     assert(ps5tc_peer_handshake_build(meta->info_hash, remote_peer_id, NULL,
@@ -196,7 +224,7 @@ int main(void) {
     assert(memcmp(store.bytes, "abcd", 4) == 0);
 
     ps5tc_download_session_destroy(session);
-    assert(socket.closed == 1);
+    assert(socket.closed == 1 && socket.listener_closed == 1);
 
     {
         static const char multi_prefix[] =
@@ -257,7 +285,7 @@ int main(void) {
         assert(memcmp(store.first, "ab", 2) == 0);
         assert(memcmp(store.second, "cd", 2) == 0);
         ps5tc_download_session_destroy(multi_session);
-        assert(socket.closed == 1);
+        assert(socket.closed == 1 && socket.listener_closed == 1);
     }
     return 0;
 }

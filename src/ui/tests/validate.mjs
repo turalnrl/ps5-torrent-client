@@ -28,6 +28,7 @@ assert.match(app, /apiRequest/);
 assert.match(app, /\/api\/torrents\/file/);
 assert.match(app, /\/api\/torrents\/magnet/);
 assert.match(html, /id="api-token"/);
+assert.match(html, /id="api-status"/);
 assert.ok(locale.file_too_large, "Torrent size validation message is missing");
 assert.ok(locale.downloads && locale.add_torrent && locale.start_download, "Required Azerbaijani locale strings are missing");
 

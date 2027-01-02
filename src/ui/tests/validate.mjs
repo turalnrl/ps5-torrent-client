@@ -23,6 +23,11 @@ assert.match(html, /aria-pressed="true"/);
 assert.match(app, /startDownload/);
 assert.match(app, /MAX_TORRENT_BYTES/);
 assert.match(app, /itemPercent/);
+assert.match(app, /refreshDownloads/);
+assert.match(app, /apiRequest/);
+assert.match(app, /\/api\/torrents\/file/);
+assert.match(app, /\/api\/torrents\/magnet/);
+assert.match(html, /id="api-token"/);
 assert.ok(locale.file_too_large, "Torrent size validation message is missing");
 assert.ok(locale.downloads && locale.add_torrent && locale.start_download, "Required Azerbaijani locale strings are missing");
 
@@ -30,4 +35,4 @@ const context = { window: {} };
 vm.runInNewContext(mockSource, context);
 assert.equal(context.window.PS5TC_MOCK.downloads.length, 3);
 assert.equal(context.window.PS5TC_MOCK.summary.percent, 68);
-console.log("UI validation passed: screens, responsive breakpoints, controller keys, locale and mock data.");
+console.log("UI validation passed: screens, responsive breakpoints, controller keys, live API hooks, locale and mock data.");

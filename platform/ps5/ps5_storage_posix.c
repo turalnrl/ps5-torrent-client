@@ -58,7 +58,7 @@ void ps5tc_ps5_storage_close(ps5tc_ps5_storage *storage)
     storage->active = 0;
 }
 
-static int open_parent_directory(int root_fd, char *path, char **leaf)
+static int open_parent_directory(int root_fd, char *path, char **leaf, int create_missing)
 {
     int current = dup(root_fd);
     char *component = path;
@@ -74,7 +74,7 @@ static int open_parent_directory(int root_fd, char *path, char **leaf)
             return -1;
         }
         next = openat(current, component, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
-        if (next < 0 && errno == ENOENT) {
+        if (next < 0 && errno == ENOENT && create_missing) {
             if (mkdirat(current, component, 0777) != 0 && errno != EEXIST) {
                 (void)close(current);
                 return -1;
@@ -134,7 +134,7 @@ int ps5tc_ps5_storage_write_at(void *context, const char *relative_path,
         return -1;
     path[path_length] = '\0';
 
-    parent_fd = open_parent_directory(storage->root_fd, path, &leaf);
+    parent_fd = open_parent_directory(storage->root_fd, path, &leaf, 1);
     if (parent_fd < 0)
         return -1;
 
@@ -161,3 +161,54 @@ int ps5tc_ps5_storage_write_at(void *context, const char *relative_path,
     (void)close(file_fd);
     return 0;
 }
+
+int ps5tc_ps5_storage_read_at(void *context, const char *relative_path,
+                              uint64_t offset, uint8_t *data, size_t length)
+{
+    ps5tc_ps5_storage *storage = (ps5tc_ps5_storage *)context;
+    char path[4096];
+    size_t path_length = 0;
+    char *leaf = NULL;
+    int parent_fd;
+    int file_fd;
+    struct stat info;
+    size_t received = 0;
+
+    if (storage == NULL || !storage->active || storage->root_fd < 0 ||
+        relative_path == NULL || data == NULL || length == 0 ||
+        offset > (uint64_t)INT64_MAX ||
+        (uint64_t)length > (uint64_t)INT64_MAX - offset)
+        return -1;
+
+    while (relative_path[path_length] != '\0') {
+        if (path_length + 1 >= sizeof(path)) return -1;
+        path[path_length] = relative_path[path_length];
+        ++path_length;
+    }
+    if (path_length == 0 || path[0] == '/') return -1;
+    path[path_length] = '\0';
+
+    parent_fd = open_parent_directory(storage->root_fd, path, &leaf, 0);
+    if (parent_fd < 0) return -1;
+    file_fd = openat(parent_fd, leaf, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    (void)close(parent_fd);
+    if (file_fd < 0) return -1;
+    if (fstat(file_fd, &info) != 0 || !S_ISREG(info.st_mode)) {
+        (void)close(file_fd);
+        return -1;
+    }
+
+    while (received < length) {
+        ssize_t count = pread(file_fd, data + received, length - received,
+                              (off_t)(offset + (uint64_t)received));
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) {
+            (void)close(file_fd);
+            return -1;
+        }
+        received += (size_t)count;
+    }
+    (void)close(file_fd);
+    return 0;
+}
+

@@ -2,7 +2,7 @@
   "use strict";
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const state = { screen: "downloads", filter: "all", source: "file", locale: {} };
+  const state = { screen: "downloads", filter: "all", source: "file", locale: {}, apiData: null, apiConnected: false };
   const fallback = {
     local_ui:"Lokal idarəetmə",overview:"İCMAL",downloads_subtitle:"Yükləmələrinizə nəzarət edin.",overall_progress:"ÜMUMİ İRƏLİLƏYİŞ",active_downloads:"Aktiv yükləmələr",live:"CANLI",completed:"tamamlanıb",downloading_now:"hazırda yüklənir",downloaded:"yüklənib",total_size:"ümumi həcm",session_progress:"Cari sessiya",network_activity:"ŞƏBƏKƏ FƏALLIĞI",transfer_speed:"Transfer sürəti",download_speed:"Yükləmə sürəti",upload_speed:"Göndərmə sürəti",network_stable:"Şəbəkə sabitdir",connected:"Qoşulub",library:"KİTABXANA",your_downloads:"Yükləmələriniz",all:"Hamısı",active:"Aktiv",finished:"Bitənlər",new_transfer:"YENİ TRANSFER",add_subtitle:"Yeni yükləmə mənbəyi seçin.",source:"MƏNBƏ",choose_source:"Torrent mənbəyini seçin",torrent_file:"Torrent faylı",magnet_link:"Magnet link",drop_file:".torrent faylını seçin",drop_hint:"Faylı bura sürükləyin və ya seçmək üçün klikləyin",no_file:"Hələ fayl seçilməyib",magnet_uri:"Magnet URI",magnet_hint:"Magnet linkini tam şəkildə daxil edin.",destination:"TƏYİNAT",download_location:"Yükləmə qovluğu",save_to:"Fayllar burada saxlanılacaq",folder_note:"Standart yükləmə qovluğu. API inteqrasiyası zamanı dəyişdirilə bilər.",local_storage:"Yükləmələr lokal yaddaşda saxlanılır.",review_before_start:"Başlamazdan əvvəl mənbəni yoxlayın.",start_download:"Yükləməyə başla",local_network_ui:"Lokal şəbəkə idarəetmə interfeysi",status_downloading:"Yüklənir",status_completed:"Tamamlandı",file_selected:"Seçilmiş fayl",invalid_file:"Yalnız .torrent faylı seçin.",magnet_required:"Düzgün magnet linki daxil edin.",ready_file:"Fayl hazırdır. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",ready_magnet:"Magnet link qəbul edildi. Real yükləmə üçün HTTP API bağlantısı tələb olunur."
   };
@@ -32,7 +32,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function renderDownloads() {
-    const data = window.PS5TC_MOCK || { downloads: [], summary: {} };
+    const data = state.apiData || window.PS5TC_MOCK || { downloads: [], summary: {} };
     const summary = data.summary || {};
     const percent = Math.max(0, Math.min(100, Number(summary.percent ?? 0)));
     $("#overall-percent").innerHTML = percent + "<span>%</span>";
@@ -87,27 +87,81 @@
     $("#file-name").textContent = t("file_selected") + ": " + file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
     $("#file-name").classList.remove("error");
   }
-  function startDownload() {
+
+  async function apiRequest(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    const token = $("#api-token") ? $("#api-token").value.trim() : "";
+    if (token) headers.set("Authorization", "Bearer " + token);
+    if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+    const response = await fetch(path, { ...options, headers, cache: "no-store" });
+    let payload = {};
+    try { payload = await response.json(); } catch (_) {}
+    if (!response.ok) throw new Error(payload.error || response.statusText);
+    return payload;
+  }
+  function bytes(value) {
+    let amount = Number(value) || 0, unit = 0;
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit++; }
+    return amount.toFixed(unit > 1 ? 2 : 0) + " " + units[unit];
+  }
+  async function refreshDownloads() {
+    try {
+      const response = await apiRequest("/api/torrents");
+      const items = response.torrents || [];
+      const total = items.reduce((sum, item) => sum + Number(item.total_bytes || 0), 0);
+      const downloaded = items.reduce((sum, item) => sum + Number(item.downloaded_bytes || 0), 0);
+      const down = items.reduce((sum, item) => sum + Number(item.download_rate_bps || 0), 0);
+      const up = items.reduce((sum, item) => sum + Number(item.upload_rate_bps || 0), 0);
+      state.apiData = {
+        summary: { percent: total ? Math.round(downloaded / total * 100) : 0,
+          active: items.filter(item => item.state === "downloading").length,
+          downloaded: bytes(downloaded), total: bytes(total), session: "Canlı",
+          downloadSpeed: bytes(down) + "/s", uploadSpeed: bytes(up) + "/s" },
+        downloads: items.map(item => ({ id: item.id, name: item.name,
+          detail: item.error || item.warning || item.state, state: item.state === "seeding" ? "completed" : item.state,
+          percent: item.percent, size: bytes(item.total_bytes), downloaded: bytes(item.downloaded_bytes),
+          speed: bytes(item.download_rate_bps) + "/s", eta: item.state }))
+      };
+      state.apiConnected = true;
+      renderDownloads();
+    } catch (_) {
+      state.apiConnected = false;
+      state.apiData = null;
+      renderDownloads();
+    }
+  }
+
+  async function startDownload() {
     const feedback = $("#add-feedback");
-    if (state.source === "file") {
-      const file = $("#torrent-file").files[0];
-      if (!file || !file.name.toLowerCase().endsWith(".torrent")) {
-        feedback.textContent = t("invalid_file");
-        return;
+    if (!state.apiConnected) { feedback.textContent = t("api_disconnected"); return; }
+    try {
+      if (state.source === "file") {
+        const file = $("#torrent-file").files[0];
+        if (!file || !file.name.toLowerCase().endsWith(".torrent")) {
+          feedback.textContent = t("invalid_file"); return;
+        }
+        if (file.size > MAX_TORRENT_BYTES) {
+          feedback.textContent = t("file_too_large"); return;
+        }
+        const form = new FormData();
+        form.append("torrent", file, file.name);
+        await apiRequest("/api/torrents/file", { method: "POST", body: form });
+      } else {
+        const magnet = $("#magnet-uri").value.trim();
+        if (!/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/i.test(magnet)) {
+          feedback.textContent = t("magnet_required"); return;
+        }
+        await apiRequest("/api/torrents/magnet", {
+          method: "POST", body: JSON.stringify({ magnet_uri: magnet })
+        });
       }
-      if (file.size > MAX_TORRENT_BYTES) {
-        feedback.textContent = t("file_too_large");
-        return;
-      }
-      feedback.textContent = t("ready_file");
-      return;
+      feedback.textContent = "Torrent əlavə edildi.";
+      await refreshDownloads();
+      showScreen("downloads");
+    } catch (error) {
+      feedback.textContent = error.message || t("api_error");
     }
-    const magnet = $("#magnet-uri").value.trim();
-    if (!/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/i.test(magnet)) {
-      feedback.textContent = t("magnet_required");
-      return;
-    }
-    feedback.textContent = t("ready_magnet");
   }
 
   $$("[data-screen]").forEach(button => button.addEventListener("click", () => showScreen(button.dataset.screen)));
@@ -161,4 +215,6 @@
   });
   loadLocale();
   renderDownloads();
+  refreshDownloads();
+  window.setInterval(refreshDownloads, 2500);
 })();

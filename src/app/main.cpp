@@ -1,4 +1,6 @@
 #include <cstdlib>
+#include <cstdint>
+#include <utility>
 #include <iostream>
 #include <memory>
 #include <stdexcept>

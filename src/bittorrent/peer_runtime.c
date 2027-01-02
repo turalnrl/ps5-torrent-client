@@ -160,6 +160,74 @@ static int connect_one(ps5tc_peer_runtime *runtime, uint64_t now_ms) {
     return 1;
 }
 
+static int accept_one(ps5tc_peer_runtime *runtime) {
+    size_t slot_index = find_free_slot(runtime);
+    peer_runtime_slot *slot;
+    void *accepted_socket = NULL;
+    char ipv4[16];
+    uint16_t port = 0;
+    uint8_t remote_reserved[8];
+    uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE];
+    int result;
+    size_t i;
+
+    if (!runtime->listener || slot_index == runtime->config.max_peers)
+        return 0;
+    result = runtime->listener_ops.accept_peer(
+        runtime->listener_ops.context, runtime->listener, &accepted_socket,
+        ipv4, &port, runtime->config.connect_timeout_ms);
+    if (result <= 0) return result;
+    if (!accepted_socket) return 1;
+
+    slot = &runtime->slots[slot_index];
+    memset(&slot->connection, 0, sizeof(slot->connection));
+    result = ps5tc_peer_connection_accept(
+        &slot->connection, &runtime->socket_ops, accepted_socket,
+        runtime->info_hash, runtime->local_peer_id,
+        remote_reserved, remote_peer_id);
+    if (result != 0) return 1;
+
+    if (memcmp(remote_peer_id, runtime->local_peer_id,
+               PS5TC_PEER_ID_SIZE) == 0) {
+        ps5tc_peer_connection_close(&slot->connection);
+        return 1;
+    }
+    for (i = 0; i < runtime->config.max_peers; ++i) {
+        if (runtime->slots[i].active &&
+            memcmp(runtime->slots[i].remote_peer_id, remote_peer_id,
+                   PS5TC_PEER_ID_SIZE) == 0) {
+            ps5tc_peer_connection_close(&slot->connection);
+            return 1;
+        }
+    }
+
+    if (ps5tc_peer_coordinator_init(
+            &slot->coordinator, runtime->scheduler->piece_count,
+            runtime->peer_bitmaps + slot_index * runtime->peer_bitmap_size,
+            runtime->peer_bitmap_size,
+            runtime->stream_buffers + slot_index * runtime->config.stream_capacity,
+            runtime->config.stream_capacity,
+            runtime->scheduler, runtime->local_have_bitmap,
+            runtime->local_have_capacity, unused_send, NULL,
+            runtime->on_piece, runtime->piece_context) != 0 ||
+        ps5tc_peer_coordinator_attach_connection(&slot->coordinator,
+                                                &slot->connection) != 0 ||
+        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0) {
+        ps5tc_peer_connection_close(&slot->connection);
+        return 1;
+    }
+
+    slot->pool_index = SIZE_MAX;
+    memcpy(slot->remote_peer_id, remote_peer_id, PS5TC_PEER_ID_SIZE);
+    slot->inbound = 1;
+    slot->active = 1;
+    slot->peer_index_assigned = 0;
+    ++runtime->active_count;
+    (void)ipv4;
+    (void)port;
+    return 1;
+}
+
 static size_t rebuild_active_list(ps5tc_peer_runtime *runtime) {
     size_t i, count = 0;
     for (i = 0; i < runtime->config.max_peers; ++i) {
@@ -324,6 +392,13 @@ int ps5tc_peer_runtime_pump(ps5tc_peer_runtime *runtime, uint64_t now_ms,
 
     while (runtime->active_count < runtime->config.max_peers) {
         result = connect_one(runtime, now_ms);
+        if (result < 0) return -1;
+        if (result == 0) break;
+    }
+
+    for (i = 0; i < runtime->config.max_peers &&
+                runtime->active_count < runtime->config.max_peers; ++i) {
+        result = accept_one(runtime);
         if (result < 0) return -1;
         if (result == 0) break;
     }

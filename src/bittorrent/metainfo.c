@@ -286,6 +286,51 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
     return 0;
 }
 
+size_t ps5tc_metainfo_file_count(const ps5tc_metainfo *info) {
+    return info ? info->file_count : 0;
+}
+
+int ps5tc_metainfo_file(const ps5tc_metainfo *info, size_t file_index,
+                        char *relative_path, size_t path_capacity,
+                        uint64_t *file_length) {
+    parser p;
+    size_t index;
+    uint64_t length = 0;
+    if (!info || !relative_path || path_capacity == 0 || !file_length ||
+        file_index >= info->file_count)
+        return -1;
+    relative_path[0] = '\0';
+    if (!info->is_multi_file) {
+        size_t name_length = strlen(info->name);
+        if (file_index != 0 || name_length + 1 > path_capacity ||
+            !name_length)
+            return -1;
+        memcpy(relative_path, info->name, name_length + 1);
+        *file_length = info->total_length;
+        return 0;
+    }
+    if (!info->file_list_data || info->file_list_size < 2 ||
+        info->file_list_data[0] != 'l')
+        return -1;
+    p.data = info->file_list_data;
+    p.size = info->file_list_size;
+    p.pos = 1;
+    p.depth = 0;
+    for (index = 0; index <= file_index; ++index) {
+        if (p.pos >= p.size || p.data[p.pos] == 'e') return -1;
+        if (index == file_index) {
+            if (parse_file_entry(&p, info->name, relative_path,
+                                 path_capacity, &length) != 0)
+                return -1;
+        } else if (parse_file_entry(&p, NULL, NULL, 0, NULL) != 0) {
+            return -1;
+        }
+    }
+    if (p.pos >= p.size || p.data[p.pos] != 'e') return -1;
+    *file_length = length;
+    return 0;
+}
+
 int ps5tc_metainfo_parse(const uint8_t *data, size_t size, ps5tc_metainfo *out) {
     parser p; span top, key, value; int found=0;
     if(!data||!out||!size) return -1;

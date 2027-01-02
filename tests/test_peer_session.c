@@ -46,6 +46,14 @@ int main(void) {
     assert(ps5tc_peer_session_apply(&s,&m,&e)==0);
     assert(e.type==PS5TC_PEER_EVENT_PIECE && e.block_length==3 && e.block_data[2]==3);
 
+    payload[0] = 3; payload[1] = 'x'; payload[2] = 'y';
+    m.id = PS5TC_PEER_EXTENDED; m.payload = payload; m.payload_size = 3;
+    assert(ps5tc_peer_session_apply(&s, &m, &e) == 0);
+    assert(e.type == PS5TC_PEER_EVENT_EXTENDED && e.extension_id == 3);
+    assert(e.extension_payload_size == 2 && memcmp(e.extension_payload, "xy", 2) == 0);
+    m.payload_size = 0;
+    assert(ps5tc_peer_session_apply(&s, &m, &e) == -1);
+
     set_u32(payload,10);
     m.id=PS5TC_PEER_HAVE; m.payload_size=4;
     assert(ps5tc_peer_session_apply(&s,&m,&e)==-1);

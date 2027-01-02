@@ -99,6 +99,29 @@ static int fake_tracker_get(void *context, const char *url,
     return 0;
 }
 
+static int read_memory(void *context, const char *path, uint64_t offset,
+                       uint8_t *data, size_t length) {
+    memory_store *store = (memory_store *)context;
+    const uint8_t *source = NULL;
+    size_t source_size = 0;
+    if (strcmp(path, "payload.bin") == 0) {
+        source = store->bytes;
+        source_size = sizeof(store->bytes);
+    } else if (strcmp(path, "root/a") == 0) {
+        source = store->first;
+        source_size = sizeof(store->first);
+    } else if (strcmp(path, "root/b") == 0) {
+        source = store->second;
+        source_size = sizeof(store->second);
+    } else {
+        return -1;
+    }
+    if (offset > source_size || length > source_size - (size_t)offset)
+        return -1;
+    memcpy(data, source + (size_t)offset, length);
+    return 0;
+}
+
 static int write_memory(void *context, const char *path, uint64_t offset,
                         const uint8_t *data, size_t length) {
     memory_store *store = (memory_store *)context;
@@ -226,6 +249,25 @@ int main(void) {
 
     ps5tc_download_session_destroy(session);
     assert(socket.closed == 1 && socket.listener_closed == 1);
+
+    {
+        ps5tc_download_session *resume_session = NULL;
+        ps5tc_download_progress resume_progress;
+        memset(&socket, 0, sizeof(socket));
+        memset(&store, 0, sizeof(store));
+        memcpy(store.bytes, "abcd", 4);
+        assert(ps5tc_download_session_create(&resume_session, torrent,
+            sizeof(torrent), local_peer_id, &ops, &listener_ops,
+            read_memory, write_memory, &store, &config) == 0);
+        assert(ps5tc_download_session_pump(resume_session, 0,
+            &resume_progress) == 0);
+        assert(resume_progress.complete == 1);
+        assert(resume_progress.verified_bytes == 4);
+        assert(resume_progress.downloaded_bytes == 0);
+        assert(resume_progress.connected_peers == 0);
+        ps5tc_download_session_destroy(resume_session);
+        assert(socket.listener_closed == 1);
+    }
 
     {
         static const char multi_prefix[] =

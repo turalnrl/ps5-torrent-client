@@ -84,14 +84,19 @@ bool read_request(int fd, Request& request) {
     if (!(first >> request.method >> request.target >> version) || version.rfind("HTTP/", 0) != 0) return false;
 
     std::size_t content_length = 0;
+    bool saw_content_length = false;
     while (std::getline(headers, line)) {
         const auto colon = line.find(':');
         if (colon == std::string::npos) continue;
         const auto name = lower(trim(line.substr(0, colon)));
         const auto value = trim(line.substr(colon + 1));
         if (name == "content-length") {
+            if (saw_content_length) return false;
+            saw_content_length = true;
             try { content_length = static_cast<std::size_t>(std::stoull(value)); }
             catch (...) { return false; }
+        } else if (name == "transfer-encoding" && lower(value) != "identity") {
+            return false;
         } else if (name == "content-type") request.content_type = value;
         else if (name == "authorization") request.authorization = value;
     }

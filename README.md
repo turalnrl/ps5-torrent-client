@@ -99,7 +99,7 @@ token field. Keep the token private. The built-in HTTP server does not provide T
 
 ## PS5 build status
 
-A pinned PS5 payload SDK workflow now builds both an adapter smoke-test ELF and a native download ELF. The native runner requires a .torrent file at /data/ps5tc/input.torrent and supports plain HTTP trackers only. These ELFs are not a signed native-title folder or PKG. Firmware 14.42 execution, storage behavior under sustained downloads and native-title compatibility still require real-console validation. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md).
+A pinned PS5 payload SDK workflow now builds both an adapter smoke-test ELF and a native download ELF. The native runner requires a .torrent file at /data/ps5tc/input.torrent and supports plain HTTP trackers only. These ELFs are not a signed native-title folder or PKG. Firmware 14.42 execution, storage behavior under sustained downloads and native-title compatibility still require real-console validation. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md). For console-side test steps, see [the firmware 14.42 validation checklist](docs/PS5_14_42_VALIDATION.md).
 
 ## Security notes
 

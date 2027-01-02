@@ -106,7 +106,7 @@ int main(void) {
     config.receive_capacity = 64;
 
     assert(ps5tc_peer_runtime_create(&runtime, &scheduler, local_have,
-        sizeof(local_have), &ops, info_hash, peer_id, accept_piece, NULL,
+        sizeof(local_have), &ops, NULL, info_hash, peer_id, accept_piece, NULL,
         &config) == 0);
     assert(ps5tc_peer_runtime_add_peers(runtime, &endpoint, 1) == 1);
 

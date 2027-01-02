@@ -173,6 +173,7 @@ int ps5tc_download_session_create(
     const uint8_t *torrent_data, size_t torrent_size,
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     const ps5tc_peer_socket_ops *socket_ops,
+    const ps5tc_peer_listener_ops *listener_ops,
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config) {
     ps5tc_download_session *session;
@@ -268,7 +269,7 @@ int ps5tc_download_session_create(
         peer_config.max_requests_per_pump = 8;
     if (ps5tc_peer_runtime_create(&session->peer_runtime,
             &session->scheduler, session->local_have_bitmap,
-            session->local_have_size, socket_ops,
+            session->local_have_size, socket_ops, listener_ops,
             session->metainfo.info_hash, local_peer_id,
             on_peer_piece, session, &peer_config) != 0)
         goto fail;

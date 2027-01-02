@@ -25,14 +25,16 @@ assert.match(app, /startDownload/);
 assert.match(app, /MAX_TORRENT_BYTES/);
 assert.match(app, /itemPercent/);
 assert.match(app, /refreshDownloads/);
-assert.match(app, /PS5TC_STATUS\\.normalize/);
+assert.match(app, /PS5TC_STATUS\.normalize/);
 assert.match(app, /apiRequest/);
 assert.match(app, /\/api\/torrents\/file/);
 assert.match(app, /\/api\/torrents\/magnet/);
 assert.match(html, /id="api-token"/);
 assert.match(html, /id="api-status"/);
+assert.match(html, /status-map\.js/);
 assert.ok(locale.file_too_large, "Torrent size validation message is missing");
 assert.ok(locale.downloads && locale.add_torrent && locale.start_download, "Required Azerbaijani locale strings are missing");
+assert.ok(locale.status_queued && locale.status_checking && locale.status_paused && locale.status_seeding && locale.status_error, "Torrent state labels are incomplete");
 
 const statusContext = { window: {} };
 vm.runInNewContext(statusSource, statusContext);

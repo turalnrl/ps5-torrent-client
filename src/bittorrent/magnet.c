@@ -52,7 +52,7 @@ static int decode_dn(const char *s, char *out, size_t cap) {
             if(a<0||b<0)return -1;
             ch=(unsigned char)((a<<4)|b);s+=2;
         } else if(ch=='+') ch=' ';
-        if(ch==0 || ch < 0x20 || ch == 0x7f || ch == '/' || ch == '\\\\' || ch == ':') return -1;
+        if(ch==0 || ch < 0x20 || ch == 0x7f || ch == '/' || ch == '\\' || ch == ':') return -1;
         if(n+1>=cap) return -1;
         out[n++]=(char)ch;
     }

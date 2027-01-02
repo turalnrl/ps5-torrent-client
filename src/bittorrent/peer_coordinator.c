@@ -60,6 +60,19 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
 }
 
 
+int ps5tc_peer_coordinator_send_extension_handshake(
+    ps5tc_peer_coordinator *c)
+{
+    static const uint8_t payload[] = "d1:md11:ut_metadatai1eee";
+    uint8_t frame[64];
+    size_t written = 0;
+    if (!c || !c->send ||
+        ps5tc_peer_message_encode_extended(0, payload, sizeof(payload) - 1u,
+            frame, sizeof(frame), &written) != 0)
+        return -1;
+    return c->send(c->send_context, frame, written);
+}
+
 int ps5tc_peer_coordinator_set_extended_handler(
     ps5tc_peer_coordinator *c, ps5tc_peer_extended_fn handler, void *context)
 {

@@ -217,7 +217,10 @@ static int accept_one(ps5tc_peer_runtime *runtime) {
             runtime->on_piece, runtime->piece_context) != 0 ||
         ps5tc_peer_coordinator_attach_connection(&slot->coordinator,
                                                 &slot->connection) != 0 ||
-        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0) {
+        ps5tc_peer_coordinator_send_extension_handshake(&slot->coordinator) != 0 ||
+        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0 ||
+        ps5tc_peer_coordinator_set_extended_handler(&slot->coordinator,
+            runtime->on_extended, runtime->extended_context) != 0) {
         ps5tc_peer_connection_close(&slot->connection);
         return 1;
     }

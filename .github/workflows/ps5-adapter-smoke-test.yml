@@ -1,0 +1,40 @@
+name: PS5 native adapter smoke-test ELF
+
+on:
+  push:
+    branches: [ "feature/ps5-adapter-smoke-test" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install tool dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm make
+
+      - name: Build pinned PS5 payload SDK
+        run: |
+          git clone https://github.com/ps5-payload-dev/sdk.git /tmp/ps5-sdk
+          git -C /tmp/ps5-sdk checkout dfcd88c5
+          make -C /tmp/ps5-sdk DESTDIR="$HOME/ps5sdk" install
+
+      - name: Compile TCP and filesystem smoke-test ELF
+        run: |
+          "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
+            -Isrc/bittorrent -Iplatform/ps5 \
+            platform/ps5/smoke_test/main.c \
+            platform/ps5/peer_socket_posix.c \
+            platform/ps5/ps5_storage_posix.c \
+            -o ps5tc-adapter-smoke.elf
+          file ps5tc-adapter-smoke.elf
+
+      - name: Upload smoke-test ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps5tc-adapter-smoke-elf
+          path: ps5tc-adapter-smoke.elf

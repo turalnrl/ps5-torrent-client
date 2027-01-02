@@ -100,6 +100,11 @@ add_executable(ps5-torrent-client
 )
 target_link_libraries(ps5-torrent-client PRIVATE ps5tc_core)
 
+if(UNIX AND PS5TC_WITH_TRANSMISSION_RPC)
+    target_sources(ps5-torrent-client PRIVATE src/http/http_server.cpp)
+    target_compile_definitions(ps5-torrent-client PRIVATE PS5TC_WITH_HTTP_SERVER=1)
+endif()
+
 if(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS AND
    (NOT PS5TC_BUILD_TESTS OR NOT PS5TC_WITH_TRANSMISSION_RPC))
     message(FATAL_ERROR "Transmission integration tests require PS5TC_BUILD_TESTS=ON and PS5TC_WITH_TRANSMISSION_RPC=ON")
@@ -234,4 +239,13 @@ endif()
         PS5TC_NATIVE_ENTRY_TEST=1
     )
     add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
+
+    if(UNIX AND PS5TC_WITH_TRANSMISSION_RPC)
+        add_executable(ps5tc_http_server_tests
+            tests/test_http_server.cpp
+            src/http/http_server.cpp
+        )
+        target_link_libraries(ps5tc_http_server_tests PRIVATE ps5tc_core Threads::Threads)
+        add_test(NAME ps5tc_http_server_tests COMMAND ps5tc_http_server_tests)
+    endif()
 endif()

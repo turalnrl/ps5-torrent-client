@@ -62,7 +62,8 @@ std::uint16_t unused_port() {
 
 std::string request(std::uint16_t port, const std::string& method,
                     const std::string& path, const std::string& body = {},
-                    const std::string& token = {},\n                    const std::string& content_type = "application/json") {
+                    const std::string& token = {},
+                    const std::string& content_type = "application/json") {
     const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return {};
     sockaddr_in address{};

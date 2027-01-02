@@ -28,7 +28,8 @@ typedef enum ps5tc_peer_event_type {
     PS5TC_PEER_EVENT_BITFIELD,
     PS5TC_PEER_EVENT_PIECE,
     PS5TC_PEER_EVENT_REQUEST,
-    PS5TC_PEER_EVENT_CANCEL
+    PS5TC_PEER_EVENT_CANCEL,
+    PS5TC_PEER_EVENT_EXTENDED
 } ps5tc_peer_event_type;
 
 typedef struct ps5tc_peer_event {
@@ -37,6 +38,9 @@ typedef struct ps5tc_peer_event {
     uint32_t begin;
     uint32_t block_length;
     const uint8_t *block_data;
+    uint8_t extension_id;
+    const uint8_t *extension_payload;
+    size_t extension_payload_size;
 } ps5tc_peer_event;
 
 /* Caller owns bitmap storage; bits are MSB-first as specified by BitTorrent. */

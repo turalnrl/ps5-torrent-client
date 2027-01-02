@@ -57,6 +57,11 @@
   "magnet_required": "Düzgün magnet linki daxil edin.",
   "ready_file": "Fayl hazırdır. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",
   "ready_magnet": "Magnet link qəbul edildi. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",
-  "empty_downloads": "Bu filtrə uyğun yükləmə yoxdur.",
-  "file_too_large": "Torrent faylı 100 MB ölçü limitini aşır."
+  "empty_downloads": "Hələ yükləmə yoxdur.",
+  "file_too_large": "Torrent faylı 100 MB ölçü limitini aşır.",
+  "api_token": "API giriş tokeni",
+  "api_token_hint": "Yalnız serverdə token aktivdirsə daxil edin.",
+  "api_error": "Serverlə əlaqə qurulmadı.",
+  "api_disconnected": "Server əlçatan deyil.",
+  "confirm_remove": "Torrent siyahıdan silinsin? Fayllar saxlanılacaq."
 }

@@ -28,6 +28,7 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/peer_stream.c
     src/bittorrent/peer_coordinator.c
     src/bittorrent/peer_pool.c
+    src/bittorrent/peer_runtime.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -206,6 +207,10 @@ endif()
     add_executable(ps5tc_peer_pool_tests tests/test_peer_pool.c)
     target_link_libraries(ps5tc_peer_pool_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_pool_tests COMMAND ps5tc_peer_pool_tests)
+
+    add_executable(ps5tc_peer_runtime_tests tests/test_peer_runtime.c)
+    target_link_libraries(ps5tc_peer_runtime_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_runtime_tests COMMAND ps5tc_peer_runtime_tests)
 
     if(UNIX)
         add_executable(ps5tc_ps5_storage_posix_tests

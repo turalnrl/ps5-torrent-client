@@ -1,7 +1,7 @@
 #ifndef PS5TC_PS5_PEER_SOCKET_POSIX_H
 #define PS5TC_PS5_PEER_SOCKET_POSIX_H
 
-#include "peer_transport.h"
+#include "peer_runtime.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,6 +19,9 @@ extern "C" {
  * Returns 0 on success, -1 for invalid arguments.
  */
 int ps5tc_ps5_peer_socket_ops_init(ps5tc_peer_socket_ops *ops);
+
+/* Initializes the optional inbound listener callbacks used by peer runtime. */
+int ps5tc_ps5_peer_listener_ops_init(ps5tc_peer_listener_ops *ops);
 
 #ifdef __cplusplus
 }

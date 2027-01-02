@@ -114,6 +114,7 @@ static int announce(ps5tc_download_session *session,
     ps5tc_tracker_response response;
     char failure[PS5TC_TRACKER_MAX_FAILURE_REASON + 1];
     int added;
+    failure[0] = '\0';
     if (!body || !peers) {
         free(body);
         free(peers);
@@ -127,7 +128,8 @@ static int announce(ps5tc_download_session *session,
     free(body);
     free(peers);
     if (added < 0) {
-        (void)snprintf(failure, sizeof(failure), "Tracker announce failed (%d)", added);
+        if (failure[0] == '\0')
+            (void)snprintf(failure, sizeof(failure), "Tracker announce failed (%d)", added);
         notify(failure);
         return -1;
     }

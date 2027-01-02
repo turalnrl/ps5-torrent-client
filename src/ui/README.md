@@ -71,6 +71,7 @@ node src/ui/tests/validate.mjs
 - `index.html` — screen markup and navigation
 - `styles.css` — Liquid Glass visual system and responsive layouts
 - `app.js` — live API polling, add torrent, actions, filters and controller navigation
+- `status-map.js` — normalizes engine states into UI filter groups and Azerbaijani status keys
 - `mock-data.js` — sample dashboard data used only when the API is unavailable
-- `tests/validate.mjs` — dependency-free UI structure, locale, API-hook and mock-data checks
+- `tests/validate.mjs` — dependency-free UI structure, locale, API-hook, torrent-state and mock-data checks
 - `../http/http_server.cpp` — local HTTP service and JSON API

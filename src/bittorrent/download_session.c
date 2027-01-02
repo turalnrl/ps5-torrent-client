@@ -304,6 +304,7 @@ int ps5tc_download_session_announce(
     uint32_t piece;
     int result;
     if (!session || !get || !announce_url || !listen_port ||
+        session->config.peer_runtime.listen_port != listen_port ||
         !response_body || response_body_capacity == 0 ||
         !peers || peer_capacity == 0 || !response)
         return -1;

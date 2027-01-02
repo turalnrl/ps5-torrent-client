@@ -104,12 +104,27 @@ static int read_torrent(uint8_t **data, size_t *size) {
     return 0;
 }
 
-static void make_peer_id(uint8_t peer_id[PS5TC_PEER_ID_SIZE]) {
+static int make_peer_id(uint8_t peer_id[PS5TC_PEER_ID_SIZE]) {
     static const uint8_t prefix[9] = {'-', 'P', 'S', '5', 'T', 'C', '0', '1', '-'};
-    size_t i;
+    size_t offset = sizeof(prefix);
+    int fd;
+    if (!peer_id) return -1;
     memcpy(peer_id, prefix, sizeof(prefix));
-    for (i = sizeof(prefix); i < PS5TC_PEER_ID_SIZE; ++i)
-        peer_id[i] = (uint8_t)(rand() & 0xff);
+    fd = open("/dev/urandom", O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return -1;
+    while (offset < PS5TC_PEER_ID_SIZE) {
+        ssize_t count = read(fd, peer_id + offset,
+                             PS5TC_PEER_ID_SIZE - offset);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) {
+            close(fd);
+            memset(peer_id, 0, PS5TC_PEER_ID_SIZE);
+            return -1;
+        }
+        offset += (size_t)count;
+    }
+    close(fd);
+    return 0;
 }
 
 static int announce(ps5tc_download_session *session,
@@ -177,7 +192,6 @@ int main(void) {
 
     (void)signal(SIGINT, request_stop);
     (void)signal(SIGTERM, request_stop);
-    srand((unsigned)time(NULL));
     if (ensure_directory("/data/ps5tc") != 0 ||
         ensure_directory(DOWNLOAD_ROOT) != 0) {
         notify("PS5TC: cannot create /data/ps5tc/downloads");
@@ -194,7 +208,10 @@ int main(void) {
         goto cleanup;
     }
 
-    make_peer_id(peer_id);
+    if (make_peer_id(peer_id) != 0) {
+        notify("PS5TC: secure random source unavailable");
+        goto cleanup;
+    }
     memset(&config, 0, sizeof(config));
     config.block_size = 16U * 1024U;
     config.peer_runtime.max_peers = 16;

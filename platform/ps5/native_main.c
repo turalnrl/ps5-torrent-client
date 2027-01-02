@@ -20,6 +20,7 @@ int ps5tc_native_entry_probe(void) {
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,6 +34,13 @@ int ps5tc_native_entry_probe(void) {
 #define MAX_TRACKER_PEERS 512U
 #define TRACKER_TIMEOUT_MS 10000U
 #define TRACKER_RESPONSE_CAPACITY (1024U * 1024U)
+
+static volatile sig_atomic_t stop_requested = 0;
+
+static void request_stop(int signal_number) {
+    (void)signal_number;
+    stop_requested = 1;
+}
 
 typedef struct notify_request {
     char reserved[45];
@@ -160,11 +168,15 @@ int main(void) {
     ps5tc_download_session *session = NULL;
     ps5tc_download_session_config config;
     ps5tc_download_progress progress;
-    const ps5tc_metainfo *meta;
+    const ps5tc_metainfo *meta = NULL;
+    int tracker_started = 0;
+    int tracker_completed = 0;
     uint64_t next_announce_ms = 0;
     uint64_t last_report_ms = 0;
     int exit_code = 1;
 
+    (void)signal(SIGINT, request_stop);
+    (void)signal(SIGTERM, request_stop);
     srand((unsigned)time(NULL));
     if (ensure_directory("/data/ps5tc") != 0 ||
         ensure_directory(DOWNLOAD_ROOT) != 0) {
@@ -212,16 +224,23 @@ int main(void) {
     if (announce(session, meta, PS5TC_TRACKER_EVENT_STARTED,
                  monotonic_ms(), &next_announce_ms) != 0)
         goto cleanup;
+    tracker_started = 1;
 
     for (;;) {
         uint64_t now = monotonic_ms();
+        if (stop_requested) {
+            notify("PS5TC: graceful stop requested");
+            exit_code = 0;
+            break;
+        }
         if (ps5tc_download_session_pump(session, now, &progress) != 0) {
             notify("PS5TC: download pump failed");
             goto cleanup;
         }
         if (progress.complete) {
-            (void)announce(session, meta, PS5TC_TRACKER_EVENT_COMPLETED,
-                           now, &next_announce_ms);
+            if (announce(session, meta, PS5TC_TRACKER_EVENT_COMPLETED,
+                         now, &next_announce_ms) == 0)
+                tracker_completed = 1;
             notify("PS5TC: torrent download complete");
             exit_code = 0;
             break;
@@ -249,6 +268,11 @@ int main(void) {
     }
 
 cleanup:
+    if (session && meta && tracker_started && !tracker_completed) {
+        uint64_t ignored_next_announce = 0;
+        (void)announce(session, meta, PS5TC_TRACKER_EVENT_STOPPED,
+                       monotonic_ms(), &ignored_next_announce);
+    }
     ps5tc_download_session_destroy(session);
     ps5tc_ps5_storage_close(&storage);
     free(torrent_data);

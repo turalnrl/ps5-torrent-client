@@ -326,7 +326,8 @@ int ps5tc_metainfo_file(const ps5tc_metainfo *info, size_t file_index,
             return -1;
         }
     }
-    if (p.pos >= p.size || p.data[p.pos] != 'e') return -1;
+    if (file_index + 1 == info->file_count &&
+        (p.pos >= p.size || p.data[p.pos] != 'e')) return -1;
     *file_length = length;
     return 0;
 }

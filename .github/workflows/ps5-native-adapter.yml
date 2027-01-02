@@ -1,5 +1,9 @@
 name: PS5 native TCP adapter compile
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ "feature/ps5-native-tcp-adapter" ]

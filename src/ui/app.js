@@ -49,10 +49,12 @@
     list.innerHTML = items.map(item => {
       const completed = item.state === "completed";
       const itemPercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
+      const action = item.state === "paused" ? "resume" : "pause";
+      const controls = state.apiConnected ? '<div class="item-actions"><button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button><button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
         '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
-        '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div></article>';
+        '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div>' + controls + '</article>';
     }).join("");
     if (!items.length) list.innerHTML = '<p class="muted">' + escapeHtml(t("empty_downloads")) + '</p>';
   }
@@ -174,7 +176,22 @@
     });
     renderDownloads();
   }));
-  $$(".source-option").forEach(button => button.addEventListener("click", () => setSource(button.dataset.source)));
+  $(".source-option").forEach(button => button.addEventListener("click", () => setSource(button.dataset.source)));
+  $("#download-list").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    if (button.dataset.action === "remove" && !window.confirm(t("confirm_remove"))) return;
+    button.disabled = true;
+    try {
+      const action = button.dataset.action;
+      await apiRequest("/api/torrents/" + encodeURIComponent(button.dataset.id) + "/" + action, {
+        method: "POST", body: action === "remove" ? JSON.stringify({ delete_data: false }) : "{}"
+      });
+      await refreshDownloads();
+    } catch (error) {
+      $("#add-feedback").textContent = error.message || t("api_error");
+    } finally { button.disabled = false; }
+  });
   $("#torrent-file").addEventListener("change", event => handleFile(event.target.files[0]));
   $("#start-download").addEventListener("click", startDownload);
   const dropzone = $(".dropzone");

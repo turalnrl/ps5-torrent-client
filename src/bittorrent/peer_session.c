@@ -91,6 +91,13 @@ int ps5tc_peer_session_apply(ps5tc_peer_session *s,
             PS5TC_PEER_EVENT_REQUEST : PS5TC_PEER_EVENT_CANCEL;
         e->piece_index = index; e->begin = begin; e->block_length = length;
         return 0;
+    case PS5TC_PEER_EXTENDED:
+        if (m->payload_size < 1) return -1;
+        e->type = PS5TC_PEER_EVENT_EXTENDED;
+        e->extension_id = m->payload[0];
+        e->extension_payload = m->payload + 1;
+        e->extension_payload_size = m->payload_size - 1u;
+        return 0;
     case PS5TC_PEER_PIECE:
         if (m->payload_size < 9) return -1;
         index = read_u32(m->payload);

@@ -15,6 +15,36 @@ typedef struct fake_socket {
     int eof;
 } fake_socket;
 
+typedef struct fake_listener {
+    fake_socket *peer;
+    int accepted;
+    int closed;
+} fake_listener;
+
+static void *fake_open_listener(void *context, uint16_t port, uint32_t backlog) {
+    assert(port == 6881 && backlog == 2);
+    return context;
+}
+
+static int fake_accept_peer(void *context, void *listener, void **accepted,
+                            char ipv4[16], uint16_t *port,
+                            uint32_t timeout_ms) {
+    fake_listener *state = (fake_listener *)context;
+    assert(listener == context && timeout_ms == 1000);
+    if (state->accepted) return 0;
+    state->accepted = 1;
+    *accepted = state->peer;
+    strcpy(ipv4, "192.0.2.11");
+    *port = 51414;
+    return 1;
+}
+
+static void fake_close_listener(void *context, void *listener) {
+    fake_listener *state = (fake_listener *)context;
+    assert(context == listener);
+    ++state->closed;
+}
+
 static void *fake_connect(void *context, const char *ip, uint16_t port,
                           uint32_t timeout_ms) {
     fake_socket *socket = (fake_socket *)context;
@@ -25,8 +55,8 @@ static void *fake_connect(void *context, const char *ip, uint16_t port,
 
 static ptrdiff_t fake_send(void *context, void *handle,
                            const uint8_t *data, size_t length) {
-    fake_socket *socket = (fake_socket *)context;
-    assert(handle == socket);
+    fake_socket *socket = (fake_socket *)handle;
+    (void)context;
     if (length > sizeof(socket->outgoing) - socket->sent) return -1;
     memcpy(socket->outgoing + socket->sent, data, length);
     socket->sent += length;
@@ -48,8 +78,8 @@ static ptrdiff_t fake_receive(void *context, void *handle,
 }
 
 static void fake_close(void *context, void *handle) {
-    fake_socket *socket = (fake_socket *)context;
-    assert(handle == socket);
+    fake_socket *socket = (fake_socket *)handle;
+    (void)context;
     ++socket->closed;
 }
 
@@ -137,5 +167,69 @@ int main(void) {
 
     ps5tc_peer_runtime_destroy(runtime);
     assert(socket.closed == 1);
+
+    {
+        fake_socket outbound;
+        fake_socket inbound;
+        fake_listener listener;
+        ps5tc_peer_runtime *inbound_runtime = NULL;
+        ps5tc_peer_listener_ops listener_ops;
+        ps5tc_peer_runtime_config inbound_config = config;
+        ps5tc_peer_runtime_stats inbound_stats;
+        uint8_t remote_id_a[PS5TC_PEER_ID_SIZE] = {2};
+        uint8_t remote_id_b[PS5TC_PEER_ID_SIZE] = {3};
+        memset(&outbound, 0, sizeof(outbound));
+        memset(&inbound, 0, sizeof(inbound));
+        memset(&listener, 0, sizeof(listener));
+        listener.peer = &inbound;
+        assert(ps5tc_peer_handshake_build(info_hash, remote_id_a, NULL,
+                                          outbound.incoming) == 0);
+        outbound.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE;
+        assert(ps5tc_peer_handshake_build(info_hash, remote_id_b, NULL,
+                                          inbound.incoming) == 0);
+        inbound.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE;
+        memset(&listener_ops, 0, sizeof(listener_ops));
+        listener_ops.context = &listener;
+        listener_ops.open_listener = fake_open_listener;
+        listener_ops.accept_peer = fake_accept_peer;
+        listener_ops.close_listener = fake_close_listener;
+        inbound_config.max_peers = 2;
+        inbound_config.listen_port = 6881;
+        ops.context = &outbound;
+        assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
+            requested, completed, sizeof(requested)) == 0);
+        assert(ps5tc_request_scheduler_set_owner_storage(&scheduler,
+            owners, 2) == 0);
+        assert(ps5tc_peer_runtime_create(&inbound_runtime, &scheduler,
+            local_have, sizeof(local_have), &ops, &listener_ops,
+            info_hash, peer_id, accept_piece, NULL, &inbound_config) == 0);
+        assert(ps5tc_peer_runtime_add_peers(inbound_runtime, &endpoint, 1) == 1);
+        assert(ps5tc_peer_runtime_pump(inbound_runtime, 0, &inbound_stats) == 0);
+        assert(inbound_stats.connected_peers == 2);
+        memcpy(outbound.incoming + outbound.incoming_size,
+               bitfield, sizeof(bitfield));
+        outbound.incoming_size += sizeof(bitfield);
+        memcpy(outbound.incoming + outbound.incoming_size,
+               unchoke, sizeof(unchoke));
+        outbound.incoming_size += sizeof(unchoke);
+        memcpy(inbound.incoming + inbound.incoming_size,
+               bitfield, sizeof(bitfield));
+        inbound.incoming_size += sizeof(bitfield);
+        memcpy(inbound.incoming + inbound.incoming_size,
+               unchoke, sizeof(unchoke));
+        inbound.incoming_size += sizeof(unchoke);
+        assert(ps5tc_peer_runtime_pump(inbound_runtime, 10, &inbound_stats) == 0);
+        assert(inbound_stats.connected_peers == 2);
+        assert(inbound_stats.requests_sent == 2);
+        assert(outbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
+        assert(inbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
+        outbound.eof = 1;
+        inbound.eof = 1;
+        assert(ps5tc_peer_runtime_pump(inbound_runtime, 20, &inbound_stats) == 0);
+        assert(inbound_stats.connected_peers == 0);
+        ps5tc_peer_runtime_destroy(inbound_runtime);
+        assert(outbound.closed == 1 && inbound.closed == 1);
+        assert(listener.closed == 1);
+    }
     return 0;
 }

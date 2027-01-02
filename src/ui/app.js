@@ -112,7 +112,8 @@
       const response = await apiRequest("/api/torrents");
       const items = response.torrents || [];
       const total = items.reduce((sum, item) => sum + Number(item.total_bytes || 0), 0);
-      const downloaded = items.reduce((sum, item) => sum + Number(item.downloaded_bytes || 0), 0);\n      const progressBytes = items.reduce((sum, item) => sum + Number(item.total_bytes || 0) * Math.max(0, Math.min(100, Number(item.percent) || 0)) / 100, 0);
+      const downloaded = items.reduce((sum, item) => sum + Number(item.downloaded_bytes || 0), 0);
+      const progressBytes = items.reduce((sum, item) => sum + Number(item.total_bytes || 0) * Math.max(0, Math.min(100, Number(item.percent) || 0)) / 100, 0);
       const down = items.reduce((sum, item) => sum + Number(item.download_rate_bps || 0), 0);
       const up = items.reduce((sum, item) => sum + Number(item.upload_rate_bps || 0), 0);
       state.apiData = {

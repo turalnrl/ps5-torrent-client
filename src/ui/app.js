@@ -53,7 +53,7 @@
       const controls = state.apiConnected ? '<div class="item-actions">' + (completed ? "" : '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
-        '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
+        '<div class="item-progress"><div class="progress-label"><span>' + (item.stateLabel || (completed ? t("status_completed") : t("status_downloading"))) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
         '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div>' + controls + '</article>';
     }).join("");
     if (!items.length) list.innerHTML = '<p class="muted">' + escapeHtml(t("empty_downloads")) + '</p>';
@@ -112,16 +112,16 @@
       const response = await apiRequest("/api/torrents");
       const items = response.torrents || [];
       const total = items.reduce((sum, item) => sum + Number(item.total_bytes || 0), 0);
-      const downloaded = items.reduce((sum, item) => sum + Number(item.downloaded_bytes || 0), 0);
+      const downloaded = items.reduce((sum, item) => sum + Number(item.downloaded_bytes || 0), 0);\n      const progressBytes = items.reduce((sum, item) => sum + Number(item.total_bytes || 0) * Math.max(0, Math.min(100, Number(item.percent) || 0)) / 100, 0);
       const down = items.reduce((sum, item) => sum + Number(item.download_rate_bps || 0), 0);
       const up = items.reduce((sum, item) => sum + Number(item.upload_rate_bps || 0), 0);
       state.apiData = {
-        summary: { percent: total ? Math.round(downloaded / total * 100) : 0,
+        summary: { percent: total ? Math.round(progressBytes / total * 100) : 0,
           active: items.filter(item => item.state === "downloading").length,
           downloaded: bytes(downloaded), total: bytes(total), session: "Canlı",
           downloadSpeed: bytes(down) + "/s", uploadSpeed: bytes(up) + "/s" },
         downloads: items.map(item => ({ id: item.id, name: item.name,
-          detail: item.error || item.warning || item.state, engineState: item.state, state: item.state === "completed" || item.state === "seeding" ? "completed" : "downloading",
+          detail: item.error || item.warning || item.state, engineState: item.state, stateLabel: ({queued:"Növbədə",checking:"Yoxlanılır",downloading:"Yüklənir",seeding:"Paylanır",paused:"Dayandırılıb",completed:"Tamamlandı",error:"Xəta"})[item.state] || item.state, state: item.state === "completed" || item.state === "seeding" ? "completed" : "downloading",
           percent: item.percent, size: bytes(item.total_bytes), downloaded: bytes(item.downloaded_bytes),
           speed: bytes(item.download_rate_bps) + "/s", eta: item.state }))
       };

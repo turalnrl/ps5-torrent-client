@@ -38,6 +38,11 @@ int ps5tc_metadata_assembler_add(ps5tc_metadata_assembler *assembler,
 /* Returns 0 only when all blocks exist and SHA-1 matches expected_hash. */
 int ps5tc_metadata_assembler_verify(const ps5tc_metadata_assembler *assembler);
 
+/* Wraps the verified info dictionary in a minimal .torrent file and validates it. */
+int ps5tc_metadata_assembler_build_torrent(
+    const ps5tc_metadata_assembler *assembler, uint8_t *out,
+    size_t capacity, size_t *written);
+
 #ifdef __cplusplus
 }
 #endif

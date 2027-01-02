@@ -53,6 +53,16 @@ int ps5tc_peer_connection_open(
     uint8_t remote_reserved[8],
     uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE]);
 
+/* Completes the handshake on an already accepted socket. The accepted socket
+ * is closed on failure and retained in connection on success. */
+int ps5tc_peer_connection_accept(
+    ps5tc_peer_connection *connection,
+    const ps5tc_peer_socket_ops *ops, void *accepted_socket,
+    const uint8_t info_hash[20],
+    const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
+    uint8_t remote_reserved[8],
+    uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE]);
+
 /* Sends the complete buffer, retrying partial writes. Returns 0 or -1. */
 int ps5tc_peer_connection_send(ps5tc_peer_connection *connection,
                                const uint8_t *data, size_t length);

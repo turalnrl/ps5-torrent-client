@@ -56,8 +56,12 @@ std::string trim(const std::string& value) {
 
 bool send_all(int fd, const std::string& data) {
     std::size_t offset = 0;
+    int flags = 0;
+#ifdef MSG_NOSIGNAL
+    flags |= MSG_NOSIGNAL;
+#endif
     while (offset < data.size()) {
-        const auto count = ::send(fd, data.data() + offset, data.size() - offset, 0);
+        const auto count = ::send(fd, data.data() + offset, data.size() - offset, flags);
         if (count < 0 && errno == EINTR) continue;
         if (count <= 0) return false;
         offset += static_cast<std::size_t>(count);
@@ -369,6 +373,11 @@ int HttpServer::run() {
         }
         if (stopping_.load()) { (void)::close(client); break; }
         timeval timeout{10, 0};
+#ifdef SO_NOSIGPIPE
+        int no_sigpipe = 1;
+        (void)::setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE,
+                           &no_sigpipe, sizeof(no_sigpipe));
+#endif
         (void)::setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         (void)::setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
         Request request;

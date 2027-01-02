@@ -96,10 +96,12 @@ static int parse_http_url(const char *url, char *host, size_t host_capacity,
     }
 
     if (*end == '?') {
-        path_length = strlen(end);
+        const char *fragment = strchr(end, '#');
+        path_length = fragment ? (size_t)(fragment - end) : strlen(end);
         if (path_length + 2 > path_capacity) return -1;
         path[0] = '/';
-        memcpy(path + 1, end, path_length + 1);
+        memcpy(path + 1, end, path_length);
+        path[path_length + 1] = '\0';
     } else if (*end == '/') {
         const char *fragment = strchr(end, '#');
         path_length = fragment ? (size_t)(fragment - end) : strlen(end);
@@ -272,29 +274,24 @@ int ps5tc_ps5_http_get(void *context, const char *url, uint32_t timeout_ms,
         parse_http_url(url, host, sizeof(host), path, sizeof(path), &port) != 0)
         return -1;
 
-    if (snprintf(request, sizeof(request),
-            "GET %s HTTP/1.1\r\nHost: %s%s%u\r\n"
-            "User-Agent: PS5TC/0.2\r\nAccept: */*\r\n"
-            "Accept-Encoding: identity\r\nConnection: close\r\n\r\n",
-            path, host, port == 80 ? "" : ":", port == 80 ? 0U : (unsigned)port)
-        < 0)
-        return -1;
     if (port == 80) {
-        /* Remove the zero appended by the common Host formatting path. */
-        char *host_line = strstr(request, "\r\n");
-        char *zero = host_line ? memchr(request, '0', (size_t)(host_line - request)) : NULL;
-        (void)zero;
-        /* Rebuild the default-port Host header without a port suffix. */
         if (snprintf(request, sizeof(request),
                 "GET %s HTTP/1.1\r\nHost: %s\r\n"
                 "User-Agent: PS5TC/0.2\r\nAccept: */*\r\n"
                 "Accept-Encoding: identity\r\nConnection: close\r\n\r\n",
                 path, host) < 0)
             return -1;
+    } else {
+        if (snprintf(request, sizeof(request),
+                "GET %s HTTP/1.1\r\nHost: %s:%u\r\n"
+                "User-Agent: PS5TC/0.2\r\nAccept: */*\r\n"
+                "Accept-Encoding: identity\r\nConnection: close\r\n\r\n",
+                path, host, (unsigned)port) < 0)
+            return -1;
     }
     request_length = strlen(request);
     if (body_capacity > SIZE_MAX - PS5TC_HTTP_HEADER_LIMIT -
-                        PS5TC_HTTP_CHUNK_OVERHEAD)
+                        PS5TC_HTTP_CHUNK_OVERHEAD - 1U)
         return -1;
     raw_capacity = body_capacity + PS5TC_HTTP_HEADER_LIMIT +
                    PS5TC_HTTP_CHUNK_OVERHEAD;
@@ -303,6 +300,12 @@ int ps5tc_ps5_http_get(void *context, const char *url, uint32_t timeout_ms,
 
     fd = connect_http_host(host, port, timeout_ms);
     if (fd < 0) goto cleanup;
+#ifdef SO_NOSIGPIPE
+    {
+        int enabled = 1;
+        (void)setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
+    }
+#endif
     if (send_request(fd, request, request_length, timeout_ms) != 0 ||
         read_response(fd, raw, raw_capacity, &raw_size, timeout_ms) != 0)
         goto cleanup;
@@ -320,17 +323,21 @@ int ps5tc_ps5_http_get(void *context, const char *url, uint32_t timeout_ms,
     line += 2;
     while (line < header_end) {
         char *line_end = strstr(line, "\r\n");
+        char *next_line;
         char *colon;
         char *value;
+        char *value_end;
         if (!line_end || line_end > header_end) goto cleanup;
+        next_line = line_end + 2;
         colon = (char *)memchr(line, ':', (size_t)(line_end - line));
         if (!colon) goto cleanup;
         *colon = '\0';
         value = colon + 1;
         while (*value == ' ' || *value == '\t') ++value;
-        while (line_end > value &&
-               (line_end[-1] == ' ' || line_end[-1] == '\t'))
-            *--line_end = '\0';
+        value_end = line_end;
+        while (value_end > value &&
+               (value_end[-1] == ' ' || value_end[-1] == '\t'))
+            *--value_end = '\0';
         if (strcasecmp(line, "Content-Length") == 0) {
             char *end = NULL;
             unsigned long long parsed;
@@ -344,7 +351,7 @@ int ps5tc_ps5_http_get(void *context, const char *url, uint32_t timeout_ms,
             if (strcasecmp(value, "chunked") != 0 || chunked) goto cleanup;
             chunked = 1;
         }
-        line = line_end + 2;
+        line = next_line;
     }
     if (chunked && have_content_length) goto cleanup;
 

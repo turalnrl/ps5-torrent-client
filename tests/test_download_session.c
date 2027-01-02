@@ -60,7 +60,7 @@ static int fake_tracker_get(void *context, const char *url,
                             size_t body_capacity, size_t *body_size,
                             unsigned *status_code) {
     static const uint8_t prefix[] = "d8:intervali1800e5:peers6:";
-    static const uint8_t compact_peer[6] = {198, 51, 100, 5, 0xc8, 0x35};
+    static const uint8_t compact_peer[6] = {198, 51, 100, 5, 0xc8, 0xd5};
     size_t needed = sizeof(prefix) - 1 + sizeof(compact_peer) + 1;
     (void)context;
     assert(strstr(url, "info_hash=") != NULL);

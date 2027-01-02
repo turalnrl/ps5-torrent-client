@@ -57,3 +57,25 @@ int ps5tc_metadata_assembler_verify(const ps5tc_metadata_assembler *a) {
     ps5tc_sha1_digest(a->buffer, a->metadata_size, digest);
     return memcmp(digest, a->expected_hash, sizeof(digest)) == 0 ? 0 : -1;
 }
+
+int ps5tc_metadata_assembler_build_torrent(const ps5tc_metadata_assembler *a,
+                                           uint8_t *out, size_t capacity,
+                                           size_t *written) {
+    static const uint8_t prefix[] = "d4:info";
+    ps5tc_metainfo parsed;
+    size_t total;
+    if (!a || !out || !written || ps5tc_metadata_assembler_verify(a) != 0)
+        return -1;
+    if (a->metadata_size > SIZE_MAX - (sizeof(prefix) - 1u) - 1u)
+        return -1;
+    total = (sizeof(prefix) - 1u) + a->metadata_size + 1u;
+    if (capacity < total) return -1;
+    memcpy(out, prefix, sizeof(prefix) - 1u);
+    memcpy(out + sizeof(prefix) - 1u, a->buffer, a->metadata_size);
+    out[total - 1u] = 'e';
+    if (ps5tc_metainfo_parse(out, total, &parsed) != 0 ||
+        memcmp(parsed.info_hash, a->expected_hash, sizeof(a->expected_hash)) != 0)
+        return -1;
+    *written = total;
+    return 0;
+}

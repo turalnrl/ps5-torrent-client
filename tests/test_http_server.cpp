@@ -169,16 +169,16 @@ int main() {
     }
     assert(unauthorized.find("401 Unauthorized") != std::string::npos);
     const auto malformed_length = raw_request(port,
-        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
-        "Authorization: Bearer local-test-token\\r\\n"
-        "Content-Length: 3junk\\r\\n\\r\\n{}");
+        "POST /api/health HTTP/1.1\r\nHost: localhost\r\n"
+        "Authorization: Bearer local-test-token\r\n"
+        "Content-Length: 3junk\r\n\r\n{}");
     assert(malformed_length.find("400 Bad Request") != std::string::npos);
     const auto signed_length = raw_request(port,
-        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
-        "Authorization: Bearer local-test-token\\r\\n"
-        "Content-Length: +2\\r\\n\\r\\n{}");
+        "POST /api/health HTTP/1.1\r\nHost: localhost\r\n"
+        "Authorization: Bearer local-test-token\r\n"
+        "Content-Length: +2\r\n\r\n{}");
     assert(signed_length.find("400 Bad Request") != std::string::npos);
-        const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
+    const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
     assert(health.find("200 OK") != std::string::npos);
 
     const auto list = request(port, "GET", "/api/torrents", {}, "local-test-token");

@@ -4,6 +4,7 @@
 #include "metainfo.h"
 #include "peer_runtime.h"
 #include "storage_write.h"
+#include "tracker_transport.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -47,6 +48,20 @@ void ps5tc_download_session_destroy(ps5tc_download_session *session);
 int ps5tc_download_session_add_peers(ps5tc_download_session *session,
                                      const ps5tc_tracker_peer *peers,
                                      size_t peer_count);
+
+/* Performs a started/periodic/completed HTTP tracker announce through a
+ * caller-provided HTTP(S) GET adapter, then adds returned compact IPv4 peers.
+ * Returns the number of newly added peers, or the tracker transport/parser error. */
+int ps5tc_download_session_announce(
+    ps5tc_download_session *session,
+    ps5tc_http_get_fn get, void *http_context, uint32_t timeout_ms,
+    const char *announce_url, uint16_t listen_port,
+    ps5tc_tracker_event event,
+    uint8_t *response_body, size_t response_body_capacity,
+    ps5tc_tracker_peer *peers, size_t peer_capacity,
+    ps5tc_tracker_response *response,
+    char *failure_reason, size_t failure_reason_capacity);
+
 
 /* Pumps peer sockets, block requests and verified piece commits. */
 int ps5tc_download_session_pump(ps5tc_download_session *session,

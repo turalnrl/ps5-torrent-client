@@ -103,3 +103,24 @@ exact firmware before any compatibility claim is made.
 
 The documented output is a folder-based title registered through
 ShadowMountPlus. It is not automatically a conventional installable PKG.
+
+## Portable native download-session controller
+
+`src/bittorrent/download_session.c` composes the portable metainfo parser,
+request scheduler, peer runtime, piece assembler and storage writer. It supports
+single-file and multi-file metadata layouts, lazily allocates piece buffers as
+blocks arrive, verifies each complete piece against the metainfo SHA-1, and
+commits verified byte ranges through the caller-provided storage callback.
+
+A native caller creates a session with `ps5tc_download_session_create()`,
+supplies the `ps5tc_ps5_peer_socket_ops` and
+`ps5tc_ps5_storage_write_at` callbacks, then obtains peers from the tracker
+announce layer and passes them to `ps5tc_download_session_add_peers()`.
+Repeated calls to `ps5tc_download_session_pump()` drive connections,
+peer-wire input, request scheduling and verified storage commits.
+
+The controller currently consumes compact IPv4 peers supplied by an external
+tracker-discovery caller. The tracker HTTP parser and announce builder exist,
+but a concrete PS5 HTTP/HTTPS GET transport is still required. The host
+integration test exercises a complete single-file transfer through a fake peer
+and memory-backed storage; it does not replace a real firmware 14.42 test.

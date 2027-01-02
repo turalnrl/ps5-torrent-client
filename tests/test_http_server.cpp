@@ -95,6 +95,33 @@ std::string request(std::uint16_t port, const std::string& method,
     ::close(fd);
     return response;
 }
+std::string raw_request(std::uint16_t port, const std::string& wire) {
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return {};
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    (void)::inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
+    if (::connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0) {
+        ::close(fd);
+        return {};
+    }
+    std::size_t sent = 0;
+    while (sent < wire.size()) {
+        const auto count = ::send(fd, wire.data() + sent, wire.size() - sent, 0);
+        if (count <= 0) { ::close(fd); return {}; }
+        sent += static_cast<std::size_t>(count);
+    }
+    std::string response;
+    char buffer[1024];
+    for (;;) {
+        const auto count = ::recv(fd, buffer, sizeof(buffer), 0);
+        if (count <= 0) break;
+        response.append(buffer, static_cast<std::size_t>(count));
+    }
+    ::close(fd);
+    return response;
+}
 } // namespace
 
 int main() {
@@ -141,7 +168,17 @@ int main() {
         if (unauthorized.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     assert(unauthorized.find("401 Unauthorized") != std::string::npos);
-    const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
+    const auto malformed_length = raw_request(port,
+        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
+        "Authorization: Bearer local-test-token\\r\\n"
+        "Content-Length: 3junk\\r\\n\\r\\n{}");
+    assert(malformed_length.find("400 Bad Request") != std::string::npos);
+    const auto signed_length = raw_request(port,
+        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
+        "Authorization: Bearer local-test-token\\r\\n"
+        "Content-Length: +2\\r\\n\\r\\n{}");
+    assert(signed_length.find("400 Bad Request") != std::string::npos);
+        const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
     assert(health.find("200 OK") != std::string::npos);
 
     const auto list = request(port, "GET", "/api/torrents", {}, "local-test-token");

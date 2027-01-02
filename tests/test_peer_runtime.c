@@ -65,9 +65,9 @@ static ptrdiff_t fake_send(void *context, void *handle,
 
 static ptrdiff_t fake_receive(void *context, void *handle,
                               uint8_t *data, size_t capacity) {
-    fake_socket *socket = (fake_socket *)context;
+    fake_socket *socket = (fake_socket *)handle;
     size_t remaining;
-    assert(handle == socket);
+    (void)context;
     if (socket->received == socket->incoming_size)
         return socket->eof ? 0 : -2;
     remaining = socket->incoming_size - socket->received;

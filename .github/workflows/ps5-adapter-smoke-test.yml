@@ -23,7 +23,7 @@ jobs:
           git -C /tmp/ps5-sdk checkout dfcd88c5
           make -C /tmp/ps5-sdk DESTDIR="$HOME/ps5sdk" install
 
-      - name: Compile TCP and filesystem smoke-test ELF
+      - name: Compile portable torrent core and PS5 adapter smoke-test ELF
         run: |
           "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
             -Isrc -Isrc/bittorrent -Iplatform/ps5 \

@@ -104,9 +104,9 @@ void reset_after_request(std::uint16_t port) {
     (void)::inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
     if (::connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0) {
         const std::string wire =
-            "GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
-            "Authorization: Bearer local-test-token\\r\\n"
-            "Content-Length: 0\\r\\n\\r\\n";
+            "GET /api/health HTTP/1.1\r\nHost: localhost\r\n"
+            "Authorization: Bearer local-test-token\r\n"
+            "Content-Length: 0\r\n\r\n";
         (void)::send(fd, wire.data(), wire.size(), 0);
         linger reset{1, 0};
         (void)::setsockopt(fd, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset));

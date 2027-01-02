@@ -210,8 +210,15 @@ bool is_loopback_bind(const std::string& address) {
 }
 
 bool authorized(const Request& request, const HttpServerConfig& config) {
-    return config.bearer_token.empty() ||
-        request.authorization == "Bearer " + config.bearer_token;
+    if (config.bearer_token.empty()) return true;
+    const std::string expected = "Bearer " + config.bearer_token;
+    if (request.authorization.size() != expected.size()) return false;
+    unsigned char difference = 0;
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        difference |= static_cast<unsigned char>(request.authorization[i]) ^
+                      static_cast<unsigned char>(expected[i]);
+    }
+    return difference == 0;
 }
 
 std::string multipart_file(const Request& request, std::string& filename) {
@@ -317,8 +324,8 @@ Response handle_api(const Request& request, torrent::TorrentManager& manager,
 
 HttpServer::HttpServer(torrent::TorrentManager& manager, HttpServerConfig config)
     : manager_(manager), config_(std::move(config)) {
-    if (!is_loopback_bind(config_.bind_address) && config_.bearer_token.empty()) {
-        throw std::invalid_argument("PS5TC_HTTP_TOKEN is required when binding beyond localhost");
+    if (!is_loopback_bind(config_.bind_address) && config_.bearer_token.size() < 32) {
+        throw std::invalid_argument("PS5TC_HTTP_TOKEN must contain at least 32 characters for non-loopback binds");
     }
 }
 

@@ -160,7 +160,9 @@ int main(void) {
     ps5tc_download_session *session = NULL;
     ps5tc_download_session_config config;
     ps5tc_download_progress progress;
-    const ps5tc_metainfo *meta;
+    const ps5tc_metainfo *meta = NULL;
+    int tracker_started = 0;
+    int tracker_completed = 0;
     uint64_t next_announce_ms = 0;
     uint64_t last_report_ms = 0;
     int exit_code = 1;
@@ -212,6 +214,7 @@ int main(void) {
     if (announce(session, meta, PS5TC_TRACKER_EVENT_STARTED,
                  monotonic_ms(), &next_announce_ms) != 0)
         goto cleanup;
+    tracker_started = 1;
 
     for (;;) {
         uint64_t now = monotonic_ms();
@@ -220,8 +223,9 @@ int main(void) {
             goto cleanup;
         }
         if (progress.complete) {
-            (void)announce(session, meta, PS5TC_TRACKER_EVENT_COMPLETED,
-                           now, &next_announce_ms);
+            if (announce(session, meta, PS5TC_TRACKER_EVENT_COMPLETED,
+                         now, &next_announce_ms) == 0)
+                tracker_completed = 1;
             notify("PS5TC: torrent download complete");
             exit_code = 0;
             break;
@@ -249,6 +253,11 @@ int main(void) {
     }
 
 cleanup:
+    if (session && meta && tracker_started && !tracker_completed) {
+        uint64_t ignored_next_announce = 0;
+        (void)announce(session, meta, PS5TC_TRACKER_EVENT_STOPPED,
+                       monotonic_ms(), &ignored_next_announce);
+    }
     ps5tc_download_session_destroy(session);
     ps5tc_ps5_storage_close(&storage);
     free(torrent_data);

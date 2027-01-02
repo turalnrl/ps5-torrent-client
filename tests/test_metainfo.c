@@ -57,11 +57,11 @@ int main(void) {
         static const char multi[] =
             "d4:infod5:filesl"
             "d6:lengthi3e4:pathl1:a1:xee"
-            "d6:lengthi2e4:pathl1:b1:yee"
+            "d6:lengthi2e4:pathl1:b1:yeee"
             "4:name4:root12:piece lengthi4e6:pieces40:"
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaee";
         static const char unsafe_multi[] =
-            "d4:infod5:filesld6:lengthi1e4:pathl2:..1:xe"
+            "d4:infod5:filesld6:lengthi1e4:pathl2:..1:xeee"
             "4:name4:root12:piece lengthi1e6:pieces20:"
             "aaaaaaaaaaaaaaaaaaaaee";
         ps5tc_metainfo multi_info;

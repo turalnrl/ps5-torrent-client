@@ -6,6 +6,12 @@
  * notification/log for progress. Only plain HTTP trackers are supported by
  * the current POSIX tracker adapter; HTTPS-only announce URLs fail clearly.
  */
+#ifdef PS5TC_NATIVE_ENTRY_TEST
+int ps5tc_native_entry_probe(void) {
+    return 0;
+}
+#else
+
 #include "download_session.h"
 #include "peer_socket_posix.h"
 #include "ps5_storage_posix.h"
@@ -20,12 +26,6 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
-
-#ifdef PS5TC_NATIVE_ENTRY_TEST
-int ps5tc_native_entry_probe(void) {
-    return 0;
-}
-#else
 
 #define TORRENT_FILE "/data/ps5tc/input.torrent"
 #define DOWNLOAD_ROOT "/data/ps5tc/downloads"

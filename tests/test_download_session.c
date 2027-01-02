@@ -194,7 +194,7 @@ int main(void) {
     config.peer_runtime.receive_capacity = 64;
 
     assert(ps5tc_download_session_create(&session, torrent, sizeof(torrent),
-        local_peer_id, &ops, &listener_ops, write_memory, &store, &config) == 0);
+        local_peer_id, &ops, &listener_ops, NULL, write_memory, &store, &config) == 0);
     meta = ps5tc_download_session_metainfo(session);
     assert(meta && meta->total_length == 4 && meta->piece_count == 1);
     assert(ps5tc_peer_handshake_build(meta->info_hash, remote_peer_id, NULL,

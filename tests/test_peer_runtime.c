@@ -119,7 +119,7 @@ int main(void) {
     uint32_t owners[2];
     uint8_t bitfield[] = {0, 0, 0, 2, PS5TC_PEER_BITFIELD, 0x80};
     uint8_t unchoke[] = {0, 0, 0, 1, PS5TC_PEER_UNCHOKE};
-    uint8_t extended[] = {0, 0, 0, 4, PS5TC_PEER_EXTENDED, 0, 'd', '1', 'e'};
+    uint8_t extended[] = {0, 0, 0, 4, PS5TC_PEER_EXTENDED, 0, 'd', 'e'};
     int extended_seen = 0;
 
     memset(&socket, 0, sizeof(socket));

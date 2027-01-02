@@ -331,13 +331,14 @@ int HttpServer::run() {
         throw std::runtime_error(message);
     }
 
-    while (!stopping_) {
+    while (!stopping_.load()) {
         const int client = ::accept(listen_fd_, nullptr, nullptr);
         if (client < 0) {
             if (errno == EINTR) continue;
-            if (stopping_) break;
+            if (stopping_.load()) break;
             continue;
         }
+        if (stopping_.load()) { (void)::close(client); break; }
         timeval timeout{10, 0};
         (void)::setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         (void)::setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
@@ -358,12 +359,16 @@ int HttpServer::run() {
 }
 
 void HttpServer::stop() {
-    stopping_ = true;
-    if (listen_fd_ >= 0) {
-        (void)::shutdown(listen_fd_, SHUT_RDWR);
-        (void)::close(listen_fd_);
-        listen_fd_ = -1;
-    }
+    stopping_.store(true);
+    const int wake = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (wake < 0) return;
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(config_.port);
+    const char* host = config_.bind_address == "0.0.0.0" ? "127.0.0.1" : config_.bind_address.c_str();
+    if (::inet_pton(AF_INET, host, &address.sin_addr) == 1)
+        (void)::connect(wake, reinterpret_cast<sockaddr*>(&address), sizeof(address));
+    (void)::close(wake);
 }
 
 } // namespace ps5tc::http

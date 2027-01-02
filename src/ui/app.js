@@ -53,7 +53,8 @@
       const paused = item.engineState === "paused";
       const itemPercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
       const action = paused ? "resume" : "pause";
-      const controls = state.apiConnected ? '<div class="item-actions">' + (completed || failed ? "" : '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
+      const canPause = item.canPause === true || (!completed && !failed);
+      const controls = state.apiConnected ? '<div class="item-actions">' + (canPause ? '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
         '<div class="item-progress"><div class="progress-label"><span>' + (item.stateLabel || (completed ? t("status_completed") : t("status_downloading"))) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
@@ -125,7 +126,7 @@
           downloaded: bytes(downloaded), total: bytes(total), session: "Canlı",
           downloadSpeed: bytes(down) + "/s", uploadSpeed: bytes(up) + "/s" },
         downloads: items.map(item => ({ id: item.id, name: item.name,
-          detail: item.error || item.warning || item.state, engineState: item.state, ...(() => { const normalized = window.PS5TC_STATUS.normalize(item.state); return { state: normalized.filter, stateLabel: t(normalized.labelKey) }; })(),
+          detail: item.error || item.warning || item.state, engineState: item.state, ...(() => { const normalized = window.PS5TC_STATUS.normalize(item.state); return { state: normalized.filter, stateLabel: t(normalized.labelKey), canPause: normalized.canPause }; })(),
           percent: item.percent, size: bytes(item.total_bytes), downloaded: bytes(item.downloaded_bytes),
           speed: bytes(item.download_rate_bps) + "/s", eta: item.state }))
       };

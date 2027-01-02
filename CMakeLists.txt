@@ -257,6 +257,12 @@ endif()
     )
     add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
 
+    if(UNIX AND PS5TC_WITH_CURL_TRACKER)
+        add_executable(ps5tc_tracker_curl_tests tests/test_tracker_curl.cpp)
+        target_link_libraries(ps5tc_tracker_curl_tests PRIVATE ps5tc_core Threads::Threads)
+        add_test(NAME ps5tc_tracker_curl_tests COMMAND ps5tc_tracker_curl_tests)
+    endif()
+
     if(UNIX AND PS5TC_WITH_TRANSMISSION_RPC)
         add_executable(ps5tc_http_server_tests
             tests/test_http_server.cpp

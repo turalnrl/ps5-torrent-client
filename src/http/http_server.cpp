@@ -65,6 +65,19 @@ bool send_all(int fd, const std::string& data) {
     return true;
 }
 
+bool parse_content_length(const std::string& value, std::size_t& out) {
+    if (value.empty()) return false;
+    std::size_t parsed = 0;
+    for (const unsigned char ch : value) {
+        if (ch < '0' || ch > '9') return false;
+        const auto digit = static_cast<std::size_t>(ch - '0');
+        if (parsed > (kMaxBody - digit) / 10U) return false;
+        parsed = parsed * 10U + digit;
+    }
+    out = parsed;
+    return true;
+}
+
 bool read_request(int fd, Request& request) {
     std::string raw;
     char buffer[8192];
@@ -93,8 +106,7 @@ bool read_request(int fd, Request& request) {
         if (name == "content-length") {
             if (saw_content_length) return false;
             saw_content_length = true;
-            try { content_length = static_cast<std::size_t>(std::stoull(value)); }
-            catch (...) { return false; }
+            if (!parse_content_length(value, content_length)) return false;
         } else if (name == "transfer-encoding" && lower(value) != "identity") {
             return false;
         } else if (name == "content-type") request.content_type = value;

@@ -55,6 +55,27 @@ static void fake_close(void *context, void *handle) {
     ++socket->closed;
 }
 
+static int fake_tracker_get(void *context, const char *url,
+                            uint32_t timeout_ms, uint8_t *body,
+                            size_t body_capacity, size_t *body_size,
+                            unsigned *status_code) {
+    static const uint8_t prefix[] = "d8:intervali1800e5:peers6:";
+    static const uint8_t compact_peer[6] = {198, 51, 100, 5, 0xc8, 0x35};
+    size_t needed = sizeof(prefix) - 1 + sizeof(compact_peer) + 1;
+    (void)context;
+    assert(strstr(url, "info_hash=") != NULL);
+    assert(strstr(url, "peer_id=") != NULL);
+    assert(strstr(url, "port=6881") != NULL);
+    assert(strstr(url, "event=started") != NULL);
+    assert(timeout_ms == 1000 && body_capacity >= needed);
+    memcpy(body, prefix, sizeof(prefix) - 1);
+    memcpy(body + sizeof(prefix) - 1, compact_peer, sizeof(compact_peer));
+    body[needed - 1] = 'e';
+    *body_size = needed;
+    *status_code = 200;
+    return 0;
+}
+
 static int write_memory(void *context, const char *path, uint64_t offset,
                         const uint8_t *data, size_t length) {
     memory_store *store = (memory_store *)context;
@@ -94,7 +115,10 @@ int main(void) {
     ps5tc_download_session *session = NULL;
     ps5tc_download_session_config config;
     ps5tc_download_progress progress;
-    ps5tc_tracker_peer endpoint = {{198, 51, 100, 5}, 51413};
+    ps5tc_tracker_peer discovered[2];
+    ps5tc_tracker_response tracker_response;
+    uint8_t tracker_body[256];
+    char failure_reason[128];
     uint8_t local_peer_id[PS5TC_PEER_ID_SIZE] = {0};
     uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE] = {9};
     uint8_t bitfield[] = {0, 0, 0, 2, PS5TC_PEER_BITFIELD, 0x80};
@@ -132,7 +156,13 @@ int main(void) {
     assert(ps5tc_peer_handshake_build(meta->info_hash, remote_peer_id, NULL,
                                       socket.incoming) == 0);
     socket.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE;
-    assert(ps5tc_download_session_add_peers(session, &endpoint, 1) == 1);
+    assert(ps5tc_download_session_announce(session, fake_tracker_get, NULL,
+        1000, "http://tracker.example/announce", 6881,
+        PS5TC_TRACKER_EVENT_STARTED, tracker_body, sizeof(tracker_body),
+        discovered, 2, &tracker_response, failure_reason,
+        sizeof(failure_reason)) == 1);
+    assert(tracker_response.peer_count == 1);
+    assert(discovered[0].ip[0] == 198 && discovered[0].port == 51413);
 
     assert(ps5tc_download_session_pump(session, 0, &progress) == 0);
     assert(progress.connected_peers == 1);

@@ -196,7 +196,8 @@ int main(void) {
 
     if (ps5tc_download_session_create(&session, torrent_data, torrent_size,
             peer_id, &socket_ops, &listener_ops,
-            ps5tc_ps5_storage_write_at, &storage, &config) != 0) {
+            ps5tc_ps5_storage_read_at, ps5tc_ps5_storage_write_at,
+            &storage, &config) != 0) {
         notify("PS5TC: invalid torrent or download session initialization failed");
         goto cleanup;
     }

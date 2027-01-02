@@ -2,6 +2,7 @@
 
 #include "../torrent/torrent_manager.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 
@@ -27,7 +28,7 @@ private:
     torrent::TorrentManager& manager_;
     HttpServerConfig config_;
     int listen_fd_{-1};
-    bool stopping_{false};
+    std::atomic<bool> stopping_{false};
 };
 
 } // namespace ps5tc::http

@@ -6,16 +6,17 @@
 #include <string.h>
 
 int main(void) {
-    uint8_t metadata[64], storage[64], bitmap[PS5TC_METADATA_BITMAP_SIZE];
-    uint8_t hash[20], block[32];
+    uint8_t metadata[96], storage[96], bitmap[PS5TC_METADATA_BITMAP_SIZE];
+    uint8_t hash[20], block[96];
     ps5tc_metadata_assembler assembler;
     ps5tc_metadata_download download;
     ps5tc_ut_metadata_message response;
     uint32_t piece = 99;
     size_t n = 0;
 
-    memcpy(metadata + n, "d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:", 53);
-    n = 53;
+    memcpy(metadata + n, "d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:",
+           sizeof("d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:") - 1u);
+    n = sizeof("d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:") - 1u;
     memset(metadata + n, 0, 20); n += 20;
     metadata[n++] = 'e';
     ps5tc_sha1_digest(metadata, n, hash);

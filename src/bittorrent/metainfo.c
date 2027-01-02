@@ -82,15 +82,17 @@ static int key_is(const uint8_t *d, span key, const char *s) {
 
 static int copy_name(const uint8_t *d, span s, char out[PS5TC_METAINFO_NAME_MAX + 1]) {
     size_t n = s.end - s.start;
+    size_t i;
     if (!n || n > PS5TC_METAINFO_NAME_MAX || memchr(d + s.start, 0, n)) return -1;
-    /* The name becomes a file or directory name: reject path traversal. */
     if (memchr(d + s.start, '/', n) || memchr(d + s.start, '\\', n) ||
         (d[s.start] == '.' && (n == 1 || (n == 2 && d[s.start + 1] == '.')))) return -1;
+    for (i = s.start; i < s.end; ++i) {
+        if (d[i] < 0x20 || d[i] == 0x7f || d[i] == ':') return -1;
+    }
     memcpy(out, d + s.start, n);
     out[n] = '\0';
     return 0;
 }
-
 
 static int valid_path_component(const uint8_t *data, span value) {
     size_t i, length = value.end - value.start;
@@ -112,7 +114,7 @@ static int append_path_component(char *out, size_t capacity, size_t *used,
     size_t length = value.end - value.start;
     size_t extra = length + (*used != 0 ? 1U : 0U);
     if (!out) return 0;
-    if (extra > capacity - *used - 1U) return -1;
+    if (*used >= capacity || extra > capacity - *used - 1U) return -1;
     if (*used != 0) out[(*used)++] = '/';
     memcpy(out + *used, data + value.start, length);
     *used += length;
@@ -126,9 +128,18 @@ static int parse_path_list(parser *p, const char *root,
     size_t count = 0;
     if (p->pos >= p->size || p->data[p->pos++] != 'l') return -1;
     if (out) {
+        size_t i, root_length;
         if (!root || !root[0] || strlen(root) >= capacity) return -1;
-        memcpy(out, root, strlen(root) + 1);
-        used = strlen(root);
+        root_length = strlen(root);
+        if ((root_length == 1 && root[0] == '.') ||
+            (root_length == 2 && root[0] == '.' && root[1] == '.')) return -1;
+        for (i = 0; i < root_length; ++i) {
+            unsigned char ch = (unsigned char)root[i];
+            if (ch < 0x20 || ch == 0x7f || ch == '/' || ch == '\\' || ch == ':')
+                return -1;
+        }
+        memcpy(out, root, root_length + 1);
+        used = root_length;
     }
     while (p->pos < p->size && p->data[p->pos] != 'e') {
         span component;

@@ -49,15 +49,23 @@ static int parse_integer(cursor *c, int64_t *value) {
 }
 
 static int skip_value(cursor *c, unsigned depth) {
+    uint8_t type;
     if (depth > MAX_DEPTH || c->p >= c->end) return -1;
-    if (*c->p == 'i') return parse_integer(c, NULL);
-    if (*c->p == 'l' || *c->p == 'd') {
-        uint8_t end_marker = *c->p++ == 'l' ? 'e' : 'e';
-        while (c->p < c->end && *c->p != end_marker) {
-            if (end_marker == 'e' && c->p[-1] == 'd') {
-                /* Dictionary keys are byte strings. */
-                if (parse_bytes(c, NULL, NULL) != 0) return -1;
-            } else if (skip_value(c, depth + 1) != 0) return -1;
+    type = *c->p;
+    if (type == 'i') return parse_integer(c, NULL);
+    if (type == 'l') {
+        ++c->p;
+        while (c->p < c->end && *c->p != 'e')
+            if (skip_value(c, depth + 1) != 0) return -1;
+        if (c->p >= c->end) return -1;
+        ++c->p;
+        return 0;
+    }
+    if (type == 'd') {
+        ++c->p;
+        while (c->p < c->end && *c->p != 'e') {
+            if (parse_bytes(c, NULL, NULL) != 0 ||
+                skip_value(c, depth + 1) != 0) return -1;
         }
         if (c->p >= c->end) return -1;
         ++c->p;

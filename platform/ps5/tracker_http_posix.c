@@ -329,6 +329,7 @@ int ps5tc_ps5_http_get(void *context, const char *url, uint32_t timeout_ms,
         char *value_end;
         if (!line_end || line_end > header_end) goto cleanup;
         next_line = line_end + 2;
+        *line_end = '\0';
         colon = (char *)memchr(line, ':', (size_t)(line_end - line));
         if (!colon) goto cleanup;
         *colon = '\0';

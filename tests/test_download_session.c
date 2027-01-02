@@ -221,6 +221,7 @@ int main(void) {
     assert(ps5tc_download_session_pump(session, 20, &progress) == 0);
     assert(progress.complete == 1);
     assert(progress.completed_pieces == 1 && progress.verified_bytes == 4);
+    assert(progress.downloaded_bytes == 4);
     assert(memcmp(store.bytes, "abcd", 4) == 0);
 
     ps5tc_download_session_destroy(session);
@@ -282,6 +283,7 @@ int main(void) {
             &multi_progress) == 0);
         assert(multi_progress.complete == 1);
         assert(multi_progress.verified_bytes == 4);
+        assert(multi_progress.downloaded_bytes == 4);
         assert(memcmp(store.first, "ab", 2) == 0);
         assert(memcmp(store.second, "cd", 2) == 0);
         ps5tc_download_session_destroy(multi_session);

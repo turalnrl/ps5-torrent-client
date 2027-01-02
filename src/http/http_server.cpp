@@ -324,8 +324,8 @@ Response handle_api(const Request& request, torrent::TorrentManager& manager,
 
 HttpServer::HttpServer(torrent::TorrentManager& manager, HttpServerConfig config)
     : manager_(manager), config_(std::move(config)) {
-    if (!is_loopback_bind(config_.bind_address) && config_.bearer_token.empty()) {
-        throw std::invalid_argument("PS5TC_HTTP_TOKEN is required when binding beyond localhost");
+    if (!is_loopback_bind(config_.bind_address) && config_.bearer_token.size() < 32) {
+        throw std::invalid_argument("PS5TC_HTTP_TOKEN must contain at least 32 characters for non-loopback binds");
     }
 }
 

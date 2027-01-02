@@ -29,6 +29,7 @@
       if (active) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });
     $("#add-feedback").textContent = "";
+    $("#download-feedback").textContent = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function renderDownloads() {
@@ -194,7 +195,7 @@
       });
       await refreshDownloads();
     } catch (error) {
-      $("#add-feedback").textContent = error.message || t("api_error");
+      $("#download-feedback").textContent = error.message || t("api_error");
     } finally { button.disabled = false; }
   });
   $("#torrent-file").addEventListener("change", event => handleFile(event.target.files[0]));

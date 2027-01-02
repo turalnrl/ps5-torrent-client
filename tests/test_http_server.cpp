@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -100,6 +101,19 @@ int main() {
     const auto port = unused_port();
     auto engine = std::make_unique<FakeEngine>();
     TorrentManager manager(std::move(engine));
+    ps5tc::http::HttpServerConfig lan_config;
+    lan_config.port = unused_port();
+    lan_config.bind_address = "0.0.0.0";
+    lan_config.bearer_token.clear();
+    bool rejected_unauthenticated_lan_bind = false;
+    try {
+        ps5tc::http::HttpServer lan_server(manager, lan_config);
+        (void)lan_server.run();
+    } catch (const std::invalid_argument&) {
+        rejected_unauthenticated_lan_bind = true;
+    }
+    assert(rejected_unauthenticated_lan_bind);
+
     ps5tc::http::HttpServerConfig config;
     config.port = port;
     config.ui_directory = "../src/ui";

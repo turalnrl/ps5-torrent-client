@@ -182,8 +182,10 @@ int ps5tc_peer_runtime_create(
         config->max_backoff_ms < config->initial_backoff_ms ||
         config->max_requests_per_pump == 0 ||
         config->stream_capacity < PS5TC_PEER_STREAM_CAPACITY ||
-        config->receive_capacity == 0 ||
-        scheduler->piece_count == 0 || scheduler->request_owner == NULL ||
+        config->receive_capacity == 0 || config->max_requests_per_pump > INT_MAX ||
+        scheduler->piece_count == 0 || scheduler->blocks_per_piece == 0 ||
+        (size_t)scheduler->piece_count > SIZE_MAX / scheduler->blocks_per_piece ||
+        scheduler->request_owner == NULL ||
         scheduler->request_owner_capacity <
             (size_t)scheduler->piece_count * scheduler->blocks_per_piece ||
         local_have_capacity < ((size_t)scheduler->piece_count + 7U) / 8U)

@@ -23,6 +23,7 @@ struct ps5tc_download_session {
     ps5tc_storage_file *files;
     char *file_paths;
     size_t file_count;
+    ps5tc_storage_read_at_fn read_at;
     ps5tc_storage_write_at_fn write_at;
     void *write_context;
 
@@ -179,6 +180,7 @@ int ps5tc_download_session_create(
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     const ps5tc_peer_socket_ops *socket_ops,
     const ps5tc_peer_listener_ops *listener_ops,
+    ps5tc_storage_read_at_fn read_at,
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config) {
     ps5tc_download_session *session;
@@ -198,6 +200,7 @@ int ps5tc_download_session_create(
     if (!session) return -1;
     session->config = *config;
     memcpy(session->local_peer_id, local_peer_id, sizeof(session->local_peer_id));
+    session->read_at = read_at;
     session->write_at = write_at;
     session->write_context = write_context;
 

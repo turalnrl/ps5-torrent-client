@@ -102,6 +102,8 @@ int main() {
     TorrentManager manager(std::move(engine));
     ps5tc::http::HttpServerConfig config;
     config.port = port;
+    config.ui_directory = "../src/ui";
+    config.locale_file = "../locales/az.json";
     config.bearer_token = "local-test-token";
     ps5tc::http::HttpServer server(manager, config);
     std::thread worker([&server] { (void)server.run(); });

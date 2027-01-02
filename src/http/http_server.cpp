@@ -133,6 +133,7 @@ std::string response_wire(const Response& response) {
         << "Cache-Control: no-store\r\n"
         << "X-Content-Type-Options: nosniff\r\n"
         << "X-Frame-Options: DENY\r\n"
+        << "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'\r\n"
         << "Connection: close\r\n\r\n";
     return out.str() + response.body;
 }

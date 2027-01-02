@@ -13,8 +13,18 @@ extern "C" {
 
 typedef struct ps5tc_peer_runtime ps5tc_peer_runtime;
 
+typedef struct ps5tc_peer_listener_ops {
+    void *context;
+    void *(*open_listener)(void *context, uint16_t port, uint32_t backlog);
+    /* Returns 1 for an accepted socket, 0 for would-block, -1 on error. */
+    int (*accept_peer)(void *context, void *listener, void **accepted_socket,
+                       char ipv4[16], uint16_t *port, uint32_t handshake_timeout_ms);
+    void (*close_listener)(void *context, void *listener);
+} ps5tc_peer_listener_ops;
+
 typedef struct ps5tc_peer_runtime_config {
     size_t max_peers;
+    uint16_t listen_port; /* Zero disables inbound peers. */
     uint32_t connect_timeout_ms;
     uint32_t max_connect_attempts;
     uint32_t initial_backoff_ms;
@@ -33,12 +43,15 @@ typedef struct ps5tc_peer_runtime_stats {
 
 /* Creates a peer runtime. The scheduler, local bitmap and callbacks remain
  * caller-owned and must outlive the runtime. Scheduler owner storage must
- * already be configured. The runtime allocates its peer/session buffers. */
+ * already be configured. When listen_port is nonzero, listener_ops must be
+ * supplied and the runtime accepts inbound peers on that port. The runtime
+ * allocates its peer/session buffers. */
 int ps5tc_peer_runtime_create(
     ps5tc_peer_runtime **out,
     ps5tc_request_scheduler *scheduler,
     const uint8_t *local_have_bitmap, size_t local_have_capacity,
     const ps5tc_peer_socket_ops *socket_ops,
+    const ps5tc_peer_listener_ops *listener_ops,
     const uint8_t info_hash[20],
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     ps5tc_peer_piece_fn on_piece, void *piece_context,

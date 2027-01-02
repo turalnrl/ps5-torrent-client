@@ -26,6 +26,7 @@
 #define LISTEN_PORT 6881U
 #define MAX_TRACKER_PEERS 512U
 #define TRACKER_TIMEOUT_MS 10000U
+#define TRACKER_RESPONSE_CAPACITY (1024U * 1024U)
 
 typedef struct notify_request {
     char reserved[45];
@@ -102,13 +103,12 @@ static int announce(ps5tc_download_session *session,
                     const uint8_t peer_id[PS5TC_PEER_ID_SIZE],
                     ps5tc_tracker_event event,
                     uint64_t now_ms, uint64_t *next_announce_ms) {
-    uint8_t *body = (uint8_t *)malloc(PS5TC_TRACKER_HTTP_MAX_BODY);
+    uint8_t *body = (uint8_t *)malloc(TRACKER_RESPONSE_CAPACITY);
     ps5tc_tracker_peer *peers = (ps5tc_tracker_peer *)calloc(
         MAX_TRACKER_PEERS, sizeof(ps5tc_tracker_peer));
     ps5tc_tracker_response response;
     char failure[PS5TC_TRACKER_MAX_FAILURE_REASON + 1];
     int added;
-    (void)peer_id;
     if (!body || !peers) {
         free(body);
         free(peers);
@@ -117,7 +117,7 @@ static int announce(ps5tc_download_session *session,
     added = ps5tc_download_session_announce(
         session, ps5tc_ps5_http_get, NULL, TRACKER_TIMEOUT_MS,
         meta->announce_url, LISTEN_PORT, event, body,
-        PS5TC_TRACKER_HTTP_MAX_BODY, peers, MAX_TRACKER_PEERS,
+        TRACKER_RESPONSE_CAPACITY, peers, MAX_TRACKER_PEERS,
         &response, failure, sizeof(failure));
     free(body);
     free(peers);
@@ -201,7 +201,7 @@ int main(void) {
         goto cleanup;
     }
     notify("PS5TC: native download session started");
-    if (announce(session, meta, peer_id, PS5TC_TRACKER_EVENT_STARTED,
+    if (announce(session, meta, PS5TC_TRACKER_EVENT_STARTED,
                  monotonic_ms(), &next_announce_ms) != 0)
         goto cleanup;
 
@@ -212,14 +212,14 @@ int main(void) {
             goto cleanup;
         }
         if (progress.complete) {
-            (void)announce(session, meta, peer_id, PS5TC_TRACKER_EVENT_COMPLETED,
+            (void)announce(session, meta, PS5TC_TRACKER_EVENT_COMPLETED,
                            now, &next_announce_ms);
             notify("PS5TC: torrent download complete");
             exit_code = 0;
             break;
         }
         if (now >= next_announce_ms &&
-            announce(session, meta, peer_id, PS5TC_TRACKER_EVENT_NONE,
+            announce(session, meta, PS5TC_TRACKER_EVENT_NONE,
                      now, &next_announce_ms) != 0)
             goto cleanup;
         if (now - last_report_ms >= 30000U) {

@@ -42,6 +42,21 @@ int main(void) {
 
     assert(ps5tc_peer_pool_get(&pool, 99) == NULL);
     assert(ps5tc_peer_pool_init(&pool, entries, 3, 0, 100, 400) == -1);
+    {
+        ps5tc_peer_pool reconnect_pool;
+        ps5tc_peer_pool_entry reconnect_entry[1];
+        ps5tc_tracker_peer endpoint = {{192, 0, 2, 1}, 51413};
+        assert(ps5tc_peer_pool_init(&reconnect_pool, reconnect_entry, 1,
+                                    2, 50, 200) == 0);
+        assert(ps5tc_peer_pool_add(&reconnect_pool, &endpoint, 1) == 1);
+        assert(ps5tc_peer_pool_next(&reconnect_pool, 0, &index, &selected) == 1);
+        assert(ps5tc_peer_pool_mark_connected(&reconnect_pool, index) == 0);
+        assert(ps5tc_peer_pool_mark_failed(&reconnect_pool, index, 100) == 0);
+        assert(ps5tc_peer_pool_get(&reconnect_pool, index)->state == PS5TC_PEER_POOL_BACKOFF);
+        assert(ps5tc_peer_pool_next(&reconnect_pool, 149, &index, &selected) == 0);
+        assert(ps5tc_peer_pool_next(&reconnect_pool, 150, &index, &selected) == 1);
+    }
+
     puts("peer pool tests passed");
     return 0;
 }

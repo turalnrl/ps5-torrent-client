@@ -179,14 +179,14 @@ int main() {
         "Content-Length: +2\r\n\r\n{}");
     assert(signed_length.find("400 Bad Request") != std::string::npos);
     const auto duplicate_length = raw_request(port,
-        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
-        "Authorization: Bearer local-test-token\\r\\n"
-        "Content-Length: 2\\r\\nContent-Length: 2\\r\\n\\r\\n{}");
+        "POST /api/health HTTP/1.1\r\nHost: localhost\r\n"
+        "Authorization: Bearer local-test-token\r\n"
+        "Content-Length: 2\r\nContent-Length: 2\r\n\r\n{}");
     assert(duplicate_length.find("400 Bad Request") != std::string::npos);
     const auto oversized_length = raw_request(port,
-        "POST /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
-        "Authorization: Bearer local-test-token\\r\\n"
-        "Content-Length: 999999999999999999999999\\r\\n\\r\\n");
+        "POST /api/health HTTP/1.1\r\nHost: localhost\r\n"
+        "Authorization: Bearer local-test-token\r\n"
+        "Content-Length: 999999999999999999999999\r\n\r\n");
     assert(oversized_length.find("400 Bad Request") != std::string::npos);
     const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
     assert(health.find("200 OK") != std::string::npos);

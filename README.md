@@ -2,7 +2,7 @@
 
 A PS5 homebrew torrent-client project with a portable BitTorrent protocol core, an Azerbaijani Liquid Glass web UI, and a desktop-development HTTP bridge to Transmission.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 single- and multi-file layouts, builds tracker announce URLs, parses compact IPv4 tracker responses, and implements peer-wire framing, round-robin peer request scheduling, connection retry/backoff, piece assembly, SHA-1 verification and verified storage callbacks. The native peer runtime and download-session controller now connect tracker-supplied peers to the peer socket adapter and secure storage callback; a host integration test downloads and verifies a complete single-file torrent through that path. POSIX PS5 socket and rooted filesystem adapters have host tests and SDK compile workflows. A local HTTP API and Azerbaijani web UI connect to an existing Transmission 4.1+ daemon for desktop development. The download session now drives tracker announce through an injected HTTP GET callback and adds compact IPv4 peers. A bounded libcurl HTTP(S) adapter is available for desktop builds; a TLS-capable PS5 HTTP callback, native-title packaging and firmware 14.42 runtime compatibility are still outstanding.
+> **Development status:** a portable C download engine and a PS5 native download ELF are now built. The runner reads a BitTorrent v1 .torrent file from `/data/ps5tc/input.torrent`, opens an inbound IPv4 listener on TCP 6881, announces through a plain-HTTP tracker, downloads pieces, verifies SHA-1 and writes beneath `/data/ps5tc/downloads`. Host CI covers outbound/inbound peer handling, single-/multi-file storage, tracker parsing and HTTP transport. The Azerbaijani Liquid Glass web UI and local HTTP management API are available in the desktop/Transmission development mode. This is not yet a signed PKG or a verified firmware 14.42 release: HTTPS-only PS5 trackers, magnet metadata exchange, DHT/PEX, upload/seeding, resume persistence and native web-UI integration remain outstanding.
 
 ## Planned features
 
@@ -18,9 +18,9 @@ A PS5 homebrew torrent-client project with a portable BitTorrent protocol core, 
 ## Architecture
 
 - `src/app`: application entry point and lifecycle
-- `src/bittorrent`: portable C BitTorrent protocol core
+- `src/bittorrent`: portable C BitTorrent protocol core, peer runtime and download-session controller
 - `src/torrent`: torrent-manager abstraction and optional Transmission RPC adapter
-- `platform/ps5`: C-only native-title feasibility probe
+- `platform/ps5`: C-only POSIX peer/listener, rooted storage and plain-HTTP tracker adapters; native download runner
 - `src/network`: planned local HTTP management API
 - `src/storage`: planned settings and download-path handling
 - `src/ui`: planned UI resources and localization
@@ -61,7 +61,7 @@ ctest --test-dir build --output-on-failure
 - Incremental peer-wire frame buffering for fragmented and coalesced TCP reads
 - Single-peer coordinator joining stream framing, peer state, scheduler, outbound request encoding and incoming piece callback dispatch
 - Multi-peer request dispatch across caller-managed peer coordinators, with peer-owned block validation and CHOKE cleanup
-- Optional Transmission 4.1+ JSON-RPC adapter for desktop development
+- Multi-peer lifecycle runtime with inbound listener, handshake validation, bounded connect/accept work and retry/backoff\n- Download-session controller with tracker announces, lazy piece buffers, SHA-1 verification, verified storage commit and byte counters\n- POSIX PS5 plain-HTTP tracker GET adapter; optional bounded libcurl HTTP(S) desktop adapter\n- Optional Transmission 4.1+ JSON-RPC adapter for desktop development
 
 The tracker HTTP and peer TCP modules define platform callback contracts. They do not themselves implement sockets, DNS, TLS, or PS5-specific networking. Platform callbacks must provide bounded I/O behavior; the portable peer exchange currently applies the timeout only to the connect callback.
 
@@ -71,19 +71,17 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 
 ## Not implemented yet
 
-- Concrete HTTP/HTTPS and TCP socket adapters for the PS5 platform
-- Tracker UDP announce
-- Peer discovery/lifecycle management, timeout/retry policy and upload serving
-- End-to-end multi-peer socket event loop and connection management
-- Concrete filesystem adapter: directory creation, secure file opening, bounded positional writes, flush/sync and resume metadata
-- Magnet metadata exchange (BEP 9)
-- Full socket-driven torrent download lifecycle and disk I/O
-- Full multi-file end-to-end transfer test on the PS5 target
-- DHT (BEP 5), µTP, protocol encryption and BitTorrent v2
+- HTTPS/TLS tracker transport on PS5 and tracker UDP
+- Magnet metadata exchange (BEP 9), DHT (BEP 5), peer exchange and µTP
+- Upload/seeding and complete peer request serving
+- Persistent settings, resume metadata and crash-safe recovery
+- Native web-management API/UI integration; the current web UI controls the desktop Transmission bridge
+- Firmware 14.42 execution and sustained real-console download validation
+- Signed native-title folder/PKG packaging
 
 ## PS5 build status
 
-A standard desktop build is **not** a PS5 build. A PS5 target requires a compatible homebrew SDK/toolchain, platform libraries, packaging tools and runtime validation on the target firmware. Kstuff support alone does not prove native-title compatibility. Firmware 14.42 runtime compatibility remains unverified. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md).
+A pinned PS5 payload SDK workflow now builds both an adapter smoke-test ELF and a native download ELF. The native runner requires a .torrent file at /data/ps5tc/input.torrent and supports plain HTTP trackers only. These ELFs are not a signed native-title folder or PKG. Firmware 14.42 execution, storage behavior under sustained downloads and native-title compatibility still require real-console validation. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md).
 
 ## Security notes
 
@@ -111,7 +109,7 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 14. [x] Multi-peer request dispatch and peer-owned block validation
 15. [ ] Full multi-peer socket-driven download loop and concrete disk I/O
 16. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
-17. [x] Local HTTP management API and Azerbaijani responsive web UI (desktop/Transmission development bridge)\n18. [x] Native peer runtime and download-session orchestration with verified storage callback (host end-to-end single-file test)\n19. [ ] PS5 tracker HTTP transport, persistent state and resume recovery\n20. [ ] Native PS5 title packaging and firmware 14.42 runtime validation
+17. [x] Local HTTP management API and Azerbaijani responsive web UI (desktop/Transmission development bridge)\n18. [x] Native peer runtime and download-session orchestration with verified storage callback (host end-to-end single-file test)\n19. [ ] PS5 HTTPS/TLS tracker transport, persistent state and resume recovery\n20. [ ] Native PS5 title packaging and firmware 14.42 runtime validation
 
 ## License
 

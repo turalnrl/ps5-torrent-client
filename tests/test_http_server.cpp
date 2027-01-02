@@ -114,6 +114,16 @@ int main() {
     }
     assert(rejected_unauthenticated_lan_bind);
 
+    lan_config.bearer_token = "short-token";
+    bool rejected_weak_lan_token = false;
+    try {
+        ps5tc::http::HttpServer weak_lan_server(manager, lan_config);
+        (void)weak_lan_server.run();
+    } catch (const std::invalid_argument&) {
+        rejected_weak_lan_token = true;
+    }
+    assert(rejected_weak_lan_token);
+
     ps5tc::http::HttpServerConfig config;
     config.port = port;
     config.ui_directory = "../src/ui";

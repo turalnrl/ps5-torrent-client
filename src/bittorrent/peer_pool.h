@@ -55,7 +55,7 @@ int ps5tc_peer_pool_next(ps5tc_peer_pool *pool, uint64_t now_ms,
 /* Marks a successful handshake. Only CONNECTING entries can transition. */
 int ps5tc_peer_pool_mark_connected(ps5tc_peer_pool *pool, size_t entry_index);
 
-/* Records a failed attempt and schedules bounded exponential backoff. */
+/* Records a failed connect or disconnect and schedules bounded exponential backoff. */
 int ps5tc_peer_pool_mark_failed(ps5tc_peer_pool *pool, size_t entry_index,
                                 uint64_t now_ms);
 

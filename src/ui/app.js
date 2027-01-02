@@ -71,7 +71,7 @@
     $("#file-panel").hidden = source !== "file";
     $("#magnet-panel").hidden = source !== "magnet";
   }
-  const MAX_TORRENT_BYTES = 100 * 1024 * 1024;
+  const MAX_TORRENT_BYTES = 16 * 1024 * 1024;
   function handleFile(file) {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".torrent")) {
@@ -193,6 +193,7 @@
     } finally { button.disabled = false; }
   });
   $("#torrent-file").addEventListener("change", event => handleFile(event.target.files[0]));
+  $("#api-token").addEventListener("change", refreshDownloads);
   $("#start-download").addEventListener("click", startDownload);
   const dropzone = $(".dropzone");
   ["dragenter", "dragover"].forEach(type => dropzone.addEventListener(type, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));

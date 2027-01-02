@@ -113,10 +113,11 @@ blocks arrive, verifies each complete piece against the metainfo SHA-1, and
 commits verified byte ranges through the caller-provided storage callback.
 
 A native caller creates a session with `ps5tc_download_session_create()`,
-supplies the `ps5tc_ps5_peer_socket_ops` and
-`ps5tc_ps5_storage_write_at` callbacks, then obtains peers from the tracker
-announce layer and passes them to `ps5tc_download_session_add_peers()`.
-Repeated calls to `ps5tc_download_session_pump()` drive connections,
+supplies `ps5tc_ps5_peer_socket_ops`, `ps5tc_ps5_peer_listener_ops` and
+`ps5tc_ps5_storage_write_at`, and sets `peer_runtime.listen_port` to the port
+opened by the managed inbound listener. `ps5tc_download_session_announce()`
+then obtains peers through the injected HTTP callback. Repeated calls to
+`ps5tc_download_session_pump()` drive outbound and inbound connections,
 peer-wire input, request scheduling and verified storage commits.
 
 The controller currently consumes compact IPv4 peers supplied by an external

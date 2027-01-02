@@ -97,6 +97,8 @@ int main(void)
         uint32_t fair_owners[2];
         assert(ps5tc_peer_session_init(&fair_peers[0], 1, fair_bits_a, 1) == 0);
         assert(ps5tc_peer_session_init(&fair_peers[1], 1, fair_bits_b, 1) == 0);
+        set_piece(fair_bits_a, 0);
+        set_piece(fair_bits_b, 0);
         fair_peers[0].peer_choking = 0;
         fair_peers[1].peer_choking = 0;
         assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,

@@ -257,6 +257,19 @@ endif()
     )
     add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
 
+    if(UNIX)
+        add_executable(ps5tc_ps5_tracker_http_tests
+            tests/test_ps5_tracker_http.c
+            platform/ps5/tracker_http_posix.c
+        )
+        target_include_directories(ps5tc_ps5_tracker_http_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+        )
+        target_link_libraries(ps5tc_ps5_tracker_http_tests PRIVATE Threads::Threads)
+        add_test(NAME ps5tc_ps5_tracker_http_tests COMMAND ps5tc_ps5_tracker_http_tests)
+    endif()
+
     if(UNIX AND PS5TC_WITH_CURL_TRACKER)
         add_executable(ps5tc_tracker_curl_tests tests/test_tracker_curl.cpp)
         target_link_libraries(ps5tc_tracker_curl_tests PRIVATE ps5tc_core Threads::Threads)

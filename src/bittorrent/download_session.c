@@ -175,7 +175,7 @@ int ps5tc_download_session_create(
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config) {
     ps5tc_download_session *session;
-    size_t file_path_bytes, slots, bitmap_bytes, local_have_size;
+    size_t file_path_bytes, slots, bitmap_bytes, local_have_size, owner_bytes;
     uint64_t blocks_per_piece;
     size_t i;
     ps5tc_peer_runtime_config peer_config;
@@ -228,11 +228,13 @@ int ps5tc_download_session_create(
     slots = (size_t)((uint64_t)session->metainfo.piece_count * blocks_per_piece);
     if (slots > SIZE_MAX - 7U) goto fail;
     bitmap_bytes = (slots + 7U) / 8U;
+    if (checked_multiply(slots, sizeof(uint32_t), &owner_bytes) != 0)
+        goto fail;
     local_have_size = ((size_t)session->metainfo.piece_count + 7U) / 8U;
 
     session->requested_bitmap = (uint8_t *)calloc(bitmap_bytes, 1);
     session->completed_bitmap = (uint8_t *)calloc(bitmap_bytes, 1);
-    session->request_owners = (uint32_t *)malloc(slots * sizeof(uint32_t));
+    session->request_owners = (uint32_t *)malloc(owner_bytes);
     session->local_have_bitmap = (uint8_t *)calloc(local_have_size, 1);
     session->active_pieces = (active_piece *)calloc(
         session->metainfo.piece_count, sizeof(*session->active_pieces));

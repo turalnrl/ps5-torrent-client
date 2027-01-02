@@ -1,5 +1,9 @@
 name: PS5 native filesystem adapter compile
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ "feature/ps5-native-filesystem-adapter" ]

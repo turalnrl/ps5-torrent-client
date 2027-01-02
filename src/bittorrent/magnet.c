@@ -52,7 +52,7 @@ static int decode_dn(const char *s, char *out, size_t cap) {
             if(a<0||b<0)return -1;
             ch=(unsigned char)((a<<4)|b);s+=2;
         } else if(ch=='+') ch=' ';
-        if(ch==0) return -1;
+        if(ch==0 || ch < 0x20 || ch == 0x7f || ch == '/' || ch == '\\' || ch == ':') return -1;
         if(n+1>=cap) return -1;
         out[n++]=(char)ch;
     }
@@ -71,7 +71,7 @@ int ps5tc_magnet_parse(const char *uri, uint8_t info_hash[20],
             static const char prefix[]="urn:btih:";
             if(n>sizeof(prefix)-1 && memcmp(v,prefix,sizeof(prefix)-1)==0) {
                 char hash[41]; size_t hn=n-(sizeof(prefix)-1);
-                if(hn>=sizeof(hash)) return -1;
+                if(found || hn>=sizeof(hash)) return -1;
                 memcpy(hash,v+sizeof(prefix)-1,hn);hash[hn]='\0';
                 if(hn==40 ? decode_hex(hash,info_hash)!=0 : decode_base32(hash,info_hash)!=0) return -1;
                 found=1;

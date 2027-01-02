@@ -12,5 +12,14 @@ int main(void) {
     ps5tc_info_hash_hex(h,hex);
     assert(strcmp(hex,"29a1a44920a1e2be8c20f57309ec614f176e814f")==0);
     assert(ps5tc_magnet_parse("magnet:?xt=urn:btih:bad",h,name,sizeof(name))!=0);
+    assert(ps5tc_magnet_parse(
+        "magnet:?xt=urn:btih:29a1a44920a1e2be8c20f57309ec614f176e814f&xt=urn:btih:29a1a44920a1e2be8c20f57309ec614f176e814f",
+        h,name,sizeof(name))!=0);
+    assert(ps5tc_magnet_parse(
+        "magnet:?xt=urn:btih:29a1a44920a1e2be8c20f57309ec614f176e814f&dn=../unsafe",
+        h,name,sizeof(name))!=0);
+    assert(ps5tc_magnet_parse(
+        "magnet:?xt=urn:btih:29a1a44920a1e2be8c20f57309ec614f176e814f&dn=bad%00name",
+        h,name,sizeof(name))!=0);
     puts("magnet parser tests passed"); return 0;
 }

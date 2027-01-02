@@ -56,12 +56,29 @@ std::string trim(const std::string& value) {
 
 bool send_all(int fd, const std::string& data) {
     std::size_t offset = 0;
+    int flags = 0;
+#ifdef MSG_NOSIGNAL
+    flags |= MSG_NOSIGNAL;
+#endif
     while (offset < data.size()) {
-        const auto count = ::send(fd, data.data() + offset, data.size() - offset, 0);
+        const auto count = ::send(fd, data.data() + offset, data.size() - offset, flags);
         if (count < 0 && errno == EINTR) continue;
         if (count <= 0) return false;
         offset += static_cast<std::size_t>(count);
     }
+    return true;
+}
+
+bool parse_content_length(const std::string& value, std::size_t& out) {
+    if (value.empty()) return false;
+    std::size_t parsed = 0;
+    for (const unsigned char ch : value) {
+        if (ch < '0' || ch > '9') return false;
+        const auto digit = static_cast<std::size_t>(ch - '0');
+        if (parsed > (kMaxBody - digit) / 10U) return false;
+        parsed = parsed * 10U + digit;
+    }
+    out = parsed;
     return true;
 }
 
@@ -93,8 +110,7 @@ bool read_request(int fd, Request& request) {
         if (name == "content-length") {
             if (saw_content_length) return false;
             saw_content_length = true;
-            try { content_length = static_cast<std::size_t>(std::stoull(value)); }
-            catch (...) { return false; }
+            if (!parse_content_length(value, content_length)) return false;
         } else if (name == "transfer-encoding" && lower(value) != "identity") {
             return false;
         } else if (name == "content-type") request.content_type = value;
@@ -357,6 +373,11 @@ int HttpServer::run() {
         }
         if (stopping_.load()) { (void)::close(client); break; }
         timeval timeout{10, 0};
+#ifdef SO_NOSIGPIPE
+        int no_sigpipe = 1;
+        (void)::setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE,
+                           &no_sigpipe, sizeof(no_sigpipe));
+#endif
         (void)::setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         (void)::setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
         Request request;

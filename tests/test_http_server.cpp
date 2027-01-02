@@ -105,11 +105,11 @@ int main() {
     lan_config.port = unused_port();
     lan_config.bind_address = "0.0.0.0";
     lan_config.bearer_token.clear();
-    ps5tc::http::HttpServer lan_server(manager, lan_config);
     bool rejected_unauthenticated_lan_bind = false;
     try {
+        ps5tc::http::HttpServer lan_server(manager, lan_config);
         (void)lan_server.run();
-    } catch (const std::runtime_error&) {
+    } catch (const std::invalid_argument&) {
         rejected_unauthenticated_lan_bind = true;
     }
     assert(rejected_unauthenticated_lan_bind);

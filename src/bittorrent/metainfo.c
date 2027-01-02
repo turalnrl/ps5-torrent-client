@@ -332,14 +332,30 @@ int ps5tc_metainfo_file(const ps5tc_metainfo *info, size_t file_index,
     return 0;
 }
 
+static int copy_announce_url(const uint8_t *data, span value,
+                             char out[PS5TC_METAINFO_ANNOUNCE_MAX]) {
+    size_t length = value.end - value.start;
+    if (length == 0 || length >= PS5TC_METAINFO_ANNOUNCE_MAX ||
+        memchr(data + value.start, 0, length))
+        return -1;
+    memcpy(out, data + value.start, length);
+    out[length] = '\0';
+    return 0;
+}
+
 int ps5tc_metainfo_parse(const uint8_t *data, size_t size, ps5tc_metainfo *out) {
-    parser p; span top, key, value; int found=0;
+    parser p; span top, key, value; int found=0, have_announce=0;
     if(!data||!out||!size) return -1;
     memset(out,0,sizeof(*out));p.data=data;p.size=size;p.pos=0;p.depth=0;
     if(data[p.pos++]!='d') return -1;
     while(p.pos<size && data[p.pos]!='e') {
         if(parse_string(&p,&key)) return -1;
-        if(key_is(data,key,"info")) {
+        if(key_is(data,key,"announce")) {
+            if (have_announce || parse_string(&p, &value) != 0 ||
+                copy_announce_url(data, value, out->announce_url) != 0)
+                return -1;
+            have_announce = 1;
+        } else if(key_is(data,key,"info")) {
             if(found || p.pos>=size || data[p.pos]!='d') return -1;
             if(skip_value(&p,&value)) return -1;
             top=value;found=1;

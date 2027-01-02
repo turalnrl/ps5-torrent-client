@@ -29,6 +29,9 @@ void ps5tc_ps5_storage_close(ps5tc_ps5_storage *storage);
  * openat + O_NOFOLLOW, creates missing parent directories, rejects symlinks
  * and non-regular final files, and completes positional writes.
  */
+int ps5tc_ps5_storage_read_at(void *context, const char *relative_path,
+                              uint64_t offset, uint8_t *data, size_t length);
+
 int ps5tc_ps5_storage_write_at(void *context, const char *relative_path,
                                uint64_t offset, const uint8_t *data,
                                size_t length);

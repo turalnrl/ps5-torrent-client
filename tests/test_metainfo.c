@@ -18,6 +18,12 @@ int main(void) {
     assert(ps5tc_metainfo_parse(torrent,sizeof(torrent),&m)==0);
     assert(strcmp(m.name,"x")==0);
     assert(m.total_length==1 && m.piece_length==1 && m.piece_count==1);
+    assert(ps5tc_metainfo_file_count(&m)==1);
+    { char path[PS5TC_METAINFO_PATH_MAX]; uint64_t length=0;
+      assert(ps5tc_metainfo_file(&m,0,path,sizeof(path),&length)==0);
+      assert(strcmp(path,"x")==0 && length==1);
+      assert(ps5tc_metainfo_file(&m,1,path,sizeof(path),&length)!=0);
+    }
     { unsigned char piece_hash[20];
       assert(ps5tc_metainfo_piece_hash(&m,0,piece_hash)==0);
       assert(piece_hash[0]==0 && piece_hash[19]==0);
@@ -47,6 +53,35 @@ int main(void) {
                                     sizeof(empty_file)-1,&m)==0);
         assert(m.total_length==0 && m.piece_count==0);
     }
+    {
+        static const char multi[] =
+            "d4:infod5:filesl"
+            "d6:lengthi3e4:pathl1:a1:xee"
+            "d6:lengthi2e4:pathl1:b1:yee"
+            "4:name4:root12:piece lengthi4e6:pieces40:"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaee";
+        static const char unsafe_multi[] =
+            "d4:infod5:filesld6:lengthi1e4:pathl2:..1:xe"
+            "4:name4:root12:piece lengthi1e6:pieces20:"
+            "aaaaaaaaaaaaaaaaaaaaee";
+        ps5tc_metainfo multi_info;
+        char path[PS5TC_METAINFO_PATH_MAX];
+        uint64_t length=0;
+        assert(ps5tc_metainfo_parse((const uint8_t *)multi,
+                                    sizeof(multi)-1,&multi_info)==0);
+        assert(multi_info.is_multi_file==1);
+        assert(multi_info.total_length==5 && multi_info.piece_count==2);
+        assert(ps5tc_metainfo_file_count(&multi_info)==2);
+        assert(ps5tc_metainfo_file(&multi_info,0,path,sizeof(path),&length)==0);
+        assert(strcmp(path,"root/a/x")==0 && length==3);
+        assert(ps5tc_metainfo_file(&multi_info,1,path,sizeof(path),&length)==0);
+        assert(strcmp(path,"root/b/y")==0 && length==2);
+        assert(ps5tc_metainfo_file(&multi_info,2,path,sizeof(path),&length)!=0);
+        assert(ps5tc_metainfo_file(&multi_info,0,path,4,&length)!=0);
+        assert(ps5tc_metainfo_parse((const uint8_t *)unsafe_multi,
+                                    sizeof(unsafe_multi)-1,&multi_info)!=0);
+    }
+
     puts("metainfo parser tests passed");
     return 0;
 }

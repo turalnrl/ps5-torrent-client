@@ -14,8 +14,9 @@ int main(void) {
     ps5tc_metainfo parsed;
 
     /* A minimal v1 info dictionary for a one-byte file. */
-    memcpy(info + info_size, "d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:", 54);
-    info_size += 54;
+    memcpy(info + info_size, "d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:",
+           sizeof("d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:") - 1u);
+    info_size += sizeof("d6:lengthi1e4:name1:x12:piece lengthi1e6:pieces20:") - 1u;
     memcpy(info + info_size, piece_hash, sizeof(piece_hash));
     info_size += sizeof(piece_hash);
     info[info_size++] = 'e';

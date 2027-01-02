@@ -49,8 +49,8 @@
     list.innerHTML = items.map(item => {
       const completed = item.state === "completed";
       const itemPercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
-      const action = item.state === "paused" ? "resume" : "pause";
-      const controls = state.apiConnected ? '<div class="item-actions"><button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button><button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
+      const action = item.engineState === "paused" ? "resume" : "pause";
+      const controls = state.apiConnected ? '<div class="item-actions">' + (completed ? "" : '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
         '<div class="item-progress"><div class="progress-label"><span>' + (completed ? t("status_completed") : t("status_downloading")) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
@@ -121,7 +121,7 @@
           downloaded: bytes(downloaded), total: bytes(total), session: "Canlı",
           downloadSpeed: bytes(down) + "/s", uploadSpeed: bytes(up) + "/s" },
         downloads: items.map(item => ({ id: item.id, name: item.name,
-          detail: item.error || item.warning || item.state, state: item.state === "seeding" ? "completed" : item.state,
+          detail: item.error || item.warning || item.state, engineState: item.state, state: item.state === "completed" || item.state === "seeding" ? "completed" : "downloading",
           percent: item.percent, size: bytes(item.total_bytes), downloaded: bytes(item.downloaded_bytes),
           speed: bytes(item.download_rate_bps) + "/s", eta: item.state }))
       };

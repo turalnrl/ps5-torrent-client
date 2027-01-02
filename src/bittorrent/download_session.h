@@ -31,17 +31,19 @@ typedef struct ps5tc_download_progress {
     int complete;
 } ps5tc_download_progress;
 
-/* Creates an outbound peer download session from a .torrent byte buffer.
- * The torrent bytes are copied and may be released by the caller after return.
- * The storage callback must securely write paths beneath its configured root.
- * Tracker discovery is external: call add_peers with compact IPv4 peers from
- * ps5tc_tracker_http_announce (or another trusted discovery source). */
+/* Creates a peer download session from a .torrent byte buffer.
+ * Torrent bytes are copied and may be released after return. write_at must
+ * securely write beneath its configured root. read_at is optional; when
+ * supplied, existing files are re-read and SHA-1 checked to resume verified
+ * pieces. read_at and write_at share write_context. listener_ops is required
+ * when peer_runtime.listen_port is nonzero. */
 int ps5tc_download_session_create(
     ps5tc_download_session **out,
     const uint8_t *torrent_data, size_t torrent_size,
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     const ps5tc_peer_socket_ops *socket_ops,
     const ps5tc_peer_listener_ops *listener_ops,
+    ps5tc_storage_read_at_fn read_at,
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config);
 

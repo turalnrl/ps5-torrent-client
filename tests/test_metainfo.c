@@ -93,6 +93,17 @@ int main(void) {
                       "http://tracker.example/announce")==0);
     }
 
+    {
+        static const char announce_list_only[] =
+            "d13:announce-listll31:http://tracker.example/announceee"
+            "4:infod6:lengthi1e4:name1:x12:piece lengthi1e"
+            "6:pieces20:00000000000000000000ee";
+        assert(ps5tc_metainfo_parse((const uint8_t *)announce_list_only,
+                                    sizeof(announce_list_only)-1,&m)==0);
+        assert(strcmp(m.announce_url,
+                      "http://tracker.example/announce")==0);
+    }
+
     puts("metainfo parser tests passed");
     return 0;
 }

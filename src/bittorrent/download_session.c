@@ -23,6 +23,7 @@ struct ps5tc_download_session {
     ps5tc_storage_file *files;
     char *file_paths;
     size_t file_count;
+    ps5tc_storage_read_at_fn read_at;
     ps5tc_storage_write_at_fn write_at;
     void *write_context;
 
@@ -117,6 +118,70 @@ static int create_piece_pipeline(ps5tc_download_session *session,
     return 0;
 }
 
+static int verify_existing_pieces(ps5tc_download_session *session) {
+    uint32_t piece;
+    if (!session || !session->read_at) return 0;
+    for (piece = 0; piece < session->metainfo.piece_count; ++piece) {
+        uint64_t offset = (uint64_t)piece * session->metainfo.piece_length;
+        uint64_t piece_size64 = session->metainfo.total_length - offset;
+        size_t piece_size, blocks, bitmap_size, begin;
+        uint8_t *buffer, *bitmap, *block_buffer;
+        ps5tc_piece_assembler assembler;
+        const uint8_t *expected_hash;
+        int result = 0;
+
+        if (piece_size64 > session->metainfo.piece_length)
+            piece_size64 = session->metainfo.piece_length;
+        if (piece_size64 == 0 || piece_size64 > SIZE_MAX) return -1;
+        piece_size = (size_t)piece_size64;
+        blocks = 1U + (piece_size - 1U) / session->config.block_size;
+        bitmap_size = 1U + (blocks - 1U) / 8U;
+        buffer = (uint8_t *)malloc(piece_size);
+        bitmap = (uint8_t *)calloc(bitmap_size, 1);
+        block_buffer = (uint8_t *)malloc(session->config.block_size);
+        if (!buffer || !bitmap || !block_buffer) {
+            free(buffer);
+            free(bitmap);
+            free(block_buffer);
+            return -1;
+        }
+        if (ps5tc_storage_read_range(session->files, session->file_count,
+                offset, buffer, piece_size, session->read_at,
+                session->write_context) != 0) {
+            free(buffer);
+            free(bitmap);
+            free(block_buffer);
+            continue;
+        }
+        expected_hash = session->metainfo.piece_hashes + (size_t)piece * 20U;
+        if (ps5tc_piece_assembler_init(&assembler, buffer, piece_size,
+                bitmap, bitmap_size, piece_size, session->config.block_size,
+                expected_hash) != 0) {
+            free(buffer);
+            free(bitmap);
+            free(block_buffer);
+            return -1;
+        }
+        for (begin = 0; begin < piece_size; begin += session->config.block_size) {
+            size_t length = piece_size - begin;
+            if (length > session->config.block_size)
+                length = session->config.block_size;
+            memcpy(block_buffer, buffer + begin, length);
+            result = ps5tc_piece_assembler_add_block(
+                &assembler, (uint32_t)begin, block_buffer, (uint32_t)length);
+            if (result < 0) break;
+        }
+        if (result == 1) {
+            session->local_have_bitmap[piece / 8U] |=
+                (uint8_t)(0x80U >> (piece % 8U));
+        }
+        free(buffer);
+        free(bitmap);
+        free(block_buffer);
+    }
+    return 0;
+}
+
 static int on_peer_piece(void *context, uint32_t piece_index, uint32_t begin,
                          const uint8_t *data, uint32_t length) {
     ps5tc_download_session *session = (ps5tc_download_session *)context;
@@ -179,6 +244,7 @@ int ps5tc_download_session_create(
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     const ps5tc_peer_socket_ops *socket_ops,
     const ps5tc_peer_listener_ops *listener_ops,
+    ps5tc_storage_read_at_fn read_at,
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config) {
     ps5tc_download_session *session;
@@ -198,6 +264,7 @@ int ps5tc_download_session_create(
     if (!session) return -1;
     session->config = *config;
     memcpy(session->local_peer_id, local_peer_id, sizeof(session->local_peer_id));
+    session->read_at = read_at;
     session->write_at = write_at;
     session->write_context = write_context;
 
@@ -264,6 +331,8 @@ int ps5tc_download_session_create(
         ps5tc_request_scheduler_set_owner_storage(&session->scheduler,
             session->request_owners, slots) != 0)
         goto fail;
+
+    if (verify_existing_pieces(session) != 0) goto fail;
 
     peer_config = config->peer_runtime;
     if (peer_config.stream_capacity == 0)

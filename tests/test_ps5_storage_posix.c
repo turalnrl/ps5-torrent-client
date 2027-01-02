@@ -17,6 +17,7 @@ int main(void)
     ps5tc_ps5_storage storage = {0, 0};
     const uint8_t payload[] = {'h', 'e', 'l', 'l', 'o'};
     uint8_t actual[7];
+    uint8_t readback[sizeof(payload)];
     int fd;
 
     assert(mkdtemp(base) != NULL);
@@ -39,6 +40,13 @@ int main(void)
     assert(close(fd) == 0);
     assert(actual[0] == 0 && actual[1] == 0);
     assert(memcmp(actual + 2, payload, sizeof(payload)) == 0);
+    assert(ps5tc_ps5_storage_read_at(&storage, "sub/file.bin", 2,
+                                     readback, sizeof(readback)) == 0);
+    assert(memcmp(readback, payload, sizeof(payload)) == 0);
+    assert(ps5tc_ps5_storage_read_at(&storage, "link/escaped.bin", 0,
+                                     readback, sizeof(readback)) == -1);
+    assert(ps5tc_ps5_storage_read_at(&storage, "../escaped.bin", 0,
+                                     readback, sizeof(readback)) == -1);
 
     assert(ps5tc_ps5_storage_write_at(&storage, "../escaped.bin", 0,
                                       payload, sizeof(payload)) == -1);
@@ -52,6 +60,8 @@ int main(void)
     assert(storage.active == 0);
     assert(ps5tc_ps5_storage_write_at(&storage, "sub/file.bin", 0,
                                       payload, sizeof(payload)) == -1);
+    assert(ps5tc_ps5_storage_read_at(&storage, "sub/file.bin", 0,
+                                     readback, sizeof(readback)) == -1);
 
     unlink(file_path);
     {

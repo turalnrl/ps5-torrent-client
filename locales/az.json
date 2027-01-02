@@ -10,6 +10,8 @@
   "upload_speed": "Göndərmə sürəti",
   "download_location": "Yükləmə qovluğu",
   "status_queued": "Növbədə",
+  "status_checking": "Yoxlanılır",
+  "status_seeding": "Paylanır",
   "status_downloading": "Yüklənir",
   "status_paused": "Dayandırılıb",
   "status_completed": "Tamamlandı",

@@ -4,7 +4,7 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const state = { screen: "downloads", filter: "all", source: "file", locale: {}, apiData: null, apiConnected: false };
   const fallback = {
-    local_ui:"Lokal idarəetmə",overview:"İCMAL",downloads_subtitle:"Yükləmələrinizə nəzarət edin.",overall_progress:"ÜMUMİ İRƏLİLƏYİŞ",active_downloads:"Aktiv yükləmələr",live:"CANLI",completed:"tamamlanıb",downloading_now:"hazırda yüklənir",downloaded:"yüklənib",total_size:"ümumi həcm",session_progress:"Cari sessiya",network_activity:"ŞƏBƏKƏ FƏALLIĞI",transfer_speed:"Transfer sürəti",download_speed:"Yükləmə sürəti",upload_speed:"Göndərmə sürəti",network_stable:"Şəbəkə sabitdir",connected:"Qoşulub",library:"KİTABXANA",your_downloads:"Yükləmələriniz",all:"Hamısı",active:"Aktiv",finished:"Bitənlər",new_transfer:"YENİ TRANSFER",add_subtitle:"Yeni yükləmə mənbəyi seçin.",source:"MƏNBƏ",choose_source:"Torrent mənbəyini seçin",torrent_file:"Torrent faylı",magnet_link:"Magnet link",drop_file:".torrent faylını seçin",drop_hint:"Faylı bura sürükləyin və ya seçmək üçün klikləyin",no_file:"Hələ fayl seçilməyib",magnet_uri:"Magnet URI",magnet_hint:"Magnet linkini tam şəkildə daxil edin.",destination:"TƏYİNAT",download_location:"Yükləmə qovluğu",save_to:"Fayllar burada saxlanılacaq",folder_note:"Standart yükləmə qovluğu. API inteqrasiyası zamanı dəyişdirilə bilər.",local_storage:"Yükləmələr lokal yaddaşda saxlanılır.",review_before_start:"Başlamazdan əvvəl mənbəni yoxlayın.",start_download:"Yükləməyə başla",local_network_ui:"Lokal şəbəkə idarəetmə interfeysi",status_downloading:"Yüklənir",status_completed:"Tamamlandı",file_selected:"Seçilmiş fayl",invalid_file:"Yalnız .torrent faylı seçin.",magnet_required:"Düzgün magnet linki daxil edin.",ready_file:"Fayl hazırdır. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",ready_magnet:"Magnet link qəbul edildi. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",api_connected:"Serverə qoşulub",api_disconnected:"Server əlçatan deyil"
+    local_ui:"Lokal idarəetmə",overview:"İCMAL",downloads_subtitle:"Yükləmələrinizə nəzarət edin.",overall_progress:"ÜMUMİ İRƏLİLƏYİŞ",active_downloads:"Aktiv yükləmələr",live:"CANLI",completed:"tamamlanıb",downloading_now:"hazırda yüklənir",downloaded:"yüklənib",total_size:"ümumi həcm",session_progress:"Cari sessiya",network_activity:"ŞƏBƏKƏ FƏALLIĞI",transfer_speed:"Transfer sürəti",download_speed:"Yükləmə sürəti",upload_speed:"Göndərmə sürəti",network_stable:"Şəbəkə sabitdir",connected:"Qoşulub",library:"KİTABXANA",your_downloads:"Yükləmələriniz",all:"Hamısı",active:"Aktiv",finished:"Bitənlər",new_transfer:"YENİ TRANSFER",add_subtitle:"Yeni yükləmə mənbəyi seçin.",source:"MƏNBƏ",choose_source:"Torrent mənbəyini seçin",torrent_file:"Torrent faylı",magnet_link:"Magnet link",drop_file:".torrent faylını seçin",drop_hint:"Faylı bura sürükləyin və ya seçmək üçün klikləyin",no_file:"Hələ fayl seçilməyib",magnet_uri:"Magnet URI",magnet_hint:"Magnet linkini tam şəkildə daxil edin.",destination:"TƏYİNAT",download_location:"Yükləmə qovluğu",save_to:"Fayllar burada saxlanılacaq",folder_note:"Standart yükləmə qovluğu. API inteqrasiyası zamanı dəyişdirilə bilər.",local_storage:"Yükləmələr lokal yaddaşda saxlanılır.",review_before_start:"Başlamazdan əvvəl mənbəni yoxlayın.",start_download:"Yükləməyə başla",local_network_ui:"Lokal şəbəkə idarəetmə interfeysi",status_downloading:"Yüklənir",status_queued:"Növbədə",status_checking:"Yoxlanılır",status_paused:"Dayandırılıb",status_seeding:"Paylanır",status_error:"Xəta",status_completed:"Tamamlandı",file_selected:"Seçilmiş fayl",invalid_file:"Yalnız .torrent faylı seçin.",magnet_required:"Düzgün magnet linki daxil edin.",ready_file:"Fayl hazırdır. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",ready_magnet:"Magnet link qəbul edildi. Real yükləmə üçün HTTP API bağlantısı tələb olunur.",api_connected:"Serverə qoşulub",api_disconnected:"Server əlçatan deyil"
   };
 
   function t(key) { return state.locale[key] || fallback[key] || key; }
@@ -29,6 +29,7 @@
       if (active) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
     });
     $("#add-feedback").textContent = "";
+    $("#download-feedback").textContent = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function renderDownloads() {
@@ -48,13 +49,16 @@
     const items = (data.downloads || []).filter(item => state.filter === "all" || item.state === state.filter);
     list.innerHTML = items.map(item => {
       const completed = item.state === "completed";
+      const failed = item.state === "error";
+      const paused = item.engineState === "paused";
       const itemPercent = Math.max(0, Math.min(100, Number(item.percent) || 0));
-      const action = item.engineState === "paused" ? "resume" : "pause";
-      const controls = state.apiConnected ? '<div class="item-actions">' + (completed ? "" : '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
+      const action = paused ? "resume" : "pause";
+      const canPause = item.canPause === true || (!completed && !failed);
+      const controls = state.apiConnected ? '<div class="item-actions">' + (canPause ? '<button type="button" data-action="' + action + '" data-id="' + escapeHtml(item.id) + '" aria-label="' + (action === "resume" ? t("resume") : t("pause")) + '">' + (action === "resume" ? "▶" : "Ⅱ") + '</button>') + '<button type="button" data-action="remove" data-id="' + escapeHtml(item.id) + '" aria-label="' + t("remove") + '">×</button></div>' : "";
       return '<article class="download-item" tabindex="0" aria-label="' + escapeHtml(item.name) + '">' +
         '<div class="file-tile" aria-hidden="true">▤</div><div class="torrent-info"><strong title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.detail) + '</small></div>' +
         '<div class="item-progress"><div class="progress-label"><span>' + (item.stateLabel || (completed ? t("status_completed") : t("status_downloading"))) + '</span><span>' + itemPercent + '%</span></div><div class="progress-track"><div class="progress-fill" style="width:' + itemPercent + '%"></div></div></div>' +
-        '<div class="item-meta"><strong>' + (completed ? item.size : item.speed) + '</strong><small>' + (completed ? item.downloaded : item.eta) + '</small></div>' + controls + '</article>';
+        '<div class="item-meta"><strong>' + (completed ? item.size : (failed || paused ? "—" : item.speed)) + '</strong><small>' + escapeHtml(completed ? item.downloaded : (failed ? (item.detail || t("status_error")) : (paused ? t("status_paused") : item.eta))) + '</small></div>' + controls + '</article>';
     }).join("");
     if (!items.length) list.innerHTML = '<p class="muted">' + escapeHtml(t("empty_downloads")) + '</p>';
   }
@@ -122,7 +126,7 @@
           downloaded: bytes(downloaded), total: bytes(total), session: "Canlı",
           downloadSpeed: bytes(down) + "/s", uploadSpeed: bytes(up) + "/s" },
         downloads: items.map(item => ({ id: item.id, name: item.name,
-          detail: item.error || item.warning || item.state, engineState: item.state, stateLabel: ({queued:"Növbədə",checking:"Yoxlanılır",downloading:"Yüklənir",seeding:"Paylanır",paused:"Dayandırılıb",completed:"Tamamlandı",error:"Xəta"})[item.state] || item.state, state: item.state === "completed" || item.state === "seeding" ? "completed" : "downloading",
+          detail: item.error || item.warning || item.state, engineState: item.state, ...(() => { const normalized = window.PS5TC_STATUS.normalize(item.state); return { state: normalized.filter, stateLabel: t(normalized.labelKey), canPause: normalized.canPause }; })(),
           percent: item.percent, size: bytes(item.total_bytes), downloaded: bytes(item.downloaded_bytes),
           speed: bytes(item.download_rate_bps) + "/s", eta: item.state }))
       };
@@ -192,7 +196,7 @@
       });
       await refreshDownloads();
     } catch (error) {
-      $("#add-feedback").textContent = error.message || t("api_error");
+      $("#download-feedback").textContent = error.message || t("api_error");
     } finally { button.disabled = false; }
   });
   $("#torrent-file").addEventListener("change", event => handleFile(event.target.files[0]));

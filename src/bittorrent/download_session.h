@@ -40,6 +40,7 @@ int ps5tc_download_session_create(
     const uint8_t *torrent_data, size_t torrent_size,
     const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
     const ps5tc_peer_socket_ops *socket_ops,
+    const ps5tc_peer_listener_ops *listener_ops,
     ps5tc_storage_write_at_fn write_at, void *write_context,
     const ps5tc_download_session_config *config);
 

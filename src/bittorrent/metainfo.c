@@ -91,6 +91,111 @@ static int copy_name(const uint8_t *d, span s, char out[PS5TC_METAINFO_NAME_MAX 
     return 0;
 }
 
+
+static int valid_path_component(const uint8_t *data, span value) {
+    size_t i, length = value.end - value.start;
+    if (length == 0 || length > PS5TC_METAINFO_NAME_MAX ||
+        memchr(data + value.start, 0, length) ||
+        (length == 1 && data[value.start] == '.') ||
+        (length == 2 && data[value.start] == '.' && data[value.start + 1] == '.'))
+        return 0;
+    for (i = value.start; i < value.end; ++i) {
+        uint8_t ch = data[i];
+        if (ch < 0x20 || ch == 0x7f || ch == '/' || ch == '\\' || ch == ':')
+            return 0;
+    }
+    return 1;
+}
+
+static int append_path_component(char *out, size_t capacity, size_t *used,
+                                 const uint8_t *data, span value) {
+    size_t length = value.end - value.start;
+    size_t extra = length + (*used != 0 ? 1U : 0U);
+    if (!out) return 0;
+    if (extra > capacity - *used - 1U) return -1;
+    if (*used != 0) out[(*used)++] = '/';
+    memcpy(out + *used, data + value.start, length);
+    *used += length;
+    out[*used] = '\0';
+    return 0;
+}
+
+static int parse_path_list(parser *p, const char *root,
+                           char *out, size_t capacity) {
+    size_t used = 0;
+    size_t count = 0;
+    if (p->pos >= p->size || p->data[p->pos++] != 'l') return -1;
+    if (out) {
+        if (!root || !root[0] || strlen(root) >= capacity) return -1;
+        memcpy(out, root, strlen(root) + 1);
+        used = strlen(root);
+    }
+    while (p->pos < p->size && p->data[p->pos] != 'e') {
+        span component;
+        if (parse_string(p, &component) != 0 ||
+            !valid_path_component(p->data, component) ||
+            append_path_component(out, capacity, &used,
+                                  p->data, component) != 0)
+            return -1;
+        ++count;
+    }
+    if (p->pos >= p->size || p->data[p->pos++] != 'e' || count == 0)
+        return -1;
+    return 0;
+}
+
+static int parse_file_entry(parser *p, const char *root,
+                            char *relative_path, size_t path_capacity,
+                            uint64_t *file_length) {
+    int have_length = 0;
+    int have_path = 0;
+    int have_utf8_path = 0;
+    uint64_t length = 0;
+    char path[PS5TC_METAINFO_PATH_MAX];
+    if (p->pos >= p->size || p->data[p->pos++] != 'd') return -1;
+    while (p->pos < p->size && p->data[p->pos] != 'e') {
+        span key;
+        if (parse_string(p, &key) != 0) return -1;
+        if (key_is(p->data, key, "length")) {
+            int64_t value;
+            if (have_length || parse_integer(p, &value) != 0 || value < 0)
+                return -1;
+            length = (uint64_t)value;
+            have_length = 1;
+        } else if (key_is(p->data, key, "path")) {
+            parser path_parser = *p;
+            if (parse_path_list(&path_parser, root, root ? path : NULL,
+                                root ? sizeof(path) : 0) != 0)
+                return -1;
+            p->pos = path_parser.pos;
+            have_path = 1;
+            if (root && !have_utf8_path) {
+                if (strlen(path) + 1 > path_capacity) return -1;
+                memcpy(relative_path, path, strlen(path) + 1);
+            }
+        } else if (key_is(p->data, key, "path.utf-8")) {
+            parser path_parser = *p;
+            if (parse_path_list(&path_parser, root, root ? path : NULL,
+                                root ? sizeof(path) : 0) != 0)
+                return -1;
+            p->pos = path_parser.pos;
+            have_path = 1;
+            have_utf8_path = 1;
+            if (root) {
+                if (strlen(path) + 1 > path_capacity) return -1;
+                memcpy(relative_path, path, strlen(path) + 1);
+            }
+        } else if (skip_value(p, NULL) != 0) {
+            return -1;
+        }
+    }
+    if (p->pos >= p->size || p->data[p->pos++] != 'e' ||
+        !have_length || !have_path)
+        return -1;
+    if (file_length) *file_length = length;
+    return 0;
+}
+
 /* Compact SHA-1 implementation; hashes the exact bencoded info dictionary bytes. */
 static uint32_t rol(uint32_t x, unsigned n) { return (x << n) | (x >> (32 - n)); }
 static void sha1(const uint8_t *data, size_t len, uint8_t out[20]) {
@@ -146,27 +251,24 @@ static int parse_info(const uint8_t *d, span info, ps5tc_metainfo *out) {
             if(skip_value(&p,&list)!=0 || d[list.start]!='l') return -1;
             q.data=d; q.size=list.end; q.pos=list.start+1; q.depth=0;
             out->is_multi_file=1; out->total_length=0;
+            out->file_list_data=d+list.start;
+            out->file_list_size=list.end-list.start;
             while(q.pos<list.end && d[q.pos]!='e') {
-                span file; int found=0; parser fp;
-                if(skip_value(&q,&file)!=0 || d[file.start]!='d') return -1;
-                fp.data=d; fp.size=file.end; fp.pos=file.start+1; fp.depth=0;
-                while(fp.pos<file.end && d[fp.pos]!='e') {
-                    span fk; int64_t fv;
-                    if(parse_string(&fp,&fk)!=0) return -1;
-                    if(key_is(d,fk,"length")) {
-                        if(parse_integer(&fp,&fv)!=0 || fv<0 ||
-                           UINT64_MAX-out->total_length<(uint64_t)fv) return -1;
-                        out->total_length+=(uint64_t)fv; found=1;
-                    } else if(skip_value(&fp,NULL)!=0) return -1;
-                }
-                if(!found || fp.pos>=file.end || d[fp.pos++]!='e') return -1;
+                parser fp; uint64_t file_length=0;
+                fp.data=d; fp.size=list.end; fp.pos=q.pos; fp.depth=0;
+                if(parse_file_entry(&fp,NULL,NULL,0,&file_length)!=0 ||
+                   UINT64_MAX-out->total_length<file_length) return -1;
+                out->total_length+=file_length;
+                ++out->file_count;
+                q.pos=fp.pos;
             }
-            if(q.pos>=list.end || d[q.pos++]!='e') return -1;
+            if(q.pos>=list.end || d[q.pos++]!='e' || out->file_count==0) return -1;
             have_size=1;
         } else if(skip_value(&p,NULL)!=0) return -1;
     }
     if(p.pos>=info.end || d[p.pos++]!='e') return -1;
     if(!have_name || !have_piece || !have_pieces || !have_size) return -1;
+    if (!out->is_multi_file) out->file_count = 1;
     /* The number of piece hashes must match the content size. */
     if(out->piece_count != out->total_length/out->piece_length +
                            (out->total_length%out->piece_length!=0)) return -1;

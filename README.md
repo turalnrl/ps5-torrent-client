@@ -1,8 +1,8 @@
 # PS5 Torrent Client
 
-A native homebrew torrent-client project for PS5, with an Azerbaijani-first management interface.
+A PS5 homebrew torrent-client project with a portable BitTorrent protocol core, an Azerbaijani Liquid Glass web UI, and a desktop-development HTTP bridge to Transmission.
 
-> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides a callback-based tracker HTTP contract, and builds/parses peer handshakes. A callback-based TCP peer-handshake exchange, peer-wire message codec, peer-session state handler, piece block assembler with SHA-1 verification, safe storage-path/range-mapping helpers, a callback-based multi-file write dispatcher, a rarest-first block request scheduler, a verified piece-to-storage pipeline, an incremental peer-wire stream decoder, and a single-peer session coordinator, and a caller-driven multi-peer request dispatcher are implemented. Concrete PS5 socket and filesystem adapters, peer discovery/lifecycle management, and a complete torrent download remain unimplemented.
+> **Development status:** early portable protocol-core implementation. This repository does not yet contain a working PS5 title package or a complete torrent client. The C core parses BitTorrent v1 metainfo and magnet URIs, builds tracker announce URLs, parses compact IPv4 tracker responses, provides callback-based tracker transport, and implements peer-wire framing, scheduling, piece assembly and verified storage callbacks. POSIX PS5 socket and rooted filesystem adapters have host tests and SDK compile workflows. A local HTTP API and Azerbaijani web UI are implemented for desktop development and connect to an existing Transmission 4.1+ daemon. A complete native PS5 download lifecycle and firmware 14.42 runtime compatibility are not yet proven.
 
 ## Planned features
 
@@ -78,7 +78,7 @@ The tracker HTTP and peer TCP modules define platform callback contracts. They d
 - Concrete filesystem adapter: directory creation, secure file opening, bounded positional writes, flush/sync and resume metadata
 - Magnet metadata exchange (BEP 9)
 - Full socket-driven torrent download lifecycle and disk I/O
-- Actual multi-file path creation and disk I/O (path validation and range mapping helpers exist, but no filesystem writer)
+- Full end-to-end multi-file download verification with the PS5 storage adapter
 - DHT (BEP 5), µTP, protocol encryption and BitTorrent v2
 
 ## PS5 build status
@@ -89,7 +89,7 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 
 - The management server is intended for a trusted local network.
 - Do not expose it directly to the public internet.
-- Authentication, request validation and safe path handling are required before enabling remote management.
+- The local HTTP API requires a bearer token when binding beyond localhost; keep it on a trusted LAN and use a long random token.
 - Validate and sanitize torrent-provided file paths before writing files.
 - Only download content you have the right to access and distribute.
 
@@ -111,7 +111,7 @@ A standard desktop build is **not** a PS5 build. A PS5 target requires a compati
 14. [x] Multi-peer request dispatch and peer-owned block validation
 15. [ ] Full multi-peer socket-driven download loop and concrete disk I/O
 16. [ ] Concrete PS5 networking adapters and firmware 14.42 runtime validation
-17. [ ] Persistent state, local HTTP API and Azerbaijani UI
+17. [x] Local HTTP management API and Azerbaijani responsive web UI (desktop/Transmission development bridge)\n18. [ ] Persistent state, resume metadata and crash-safe recovery\n19. [ ] Complete native PS5 torrent engine integration and firmware 14.42 runtime validation
 
 ## License
 

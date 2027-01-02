@@ -143,7 +143,7 @@ int main(void) {
 
     assert(ps5tc_peer_runtime_pump(runtime, 0, &stats) == 0);
     assert(stats.known_peers == 1 && stats.connected_peers == 1);
-    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5);
+    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5);
     assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 4] ==
            PS5TC_PEER_INTERESTED);
 
@@ -156,7 +156,7 @@ int main(void) {
     assert(stats.connected_peers == 1);
     assert(stats.frames_processed == 2);
     assert(stats.requests_sent == 2);
-    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 2 * 17);
+    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5 + 2 * 17);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 1);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 2, 2) == 1);
 
@@ -222,7 +222,7 @@ int main(void) {
         assert(ps5tc_peer_runtime_pump(inbound_runtime, 10, &inbound_stats) == 0);
         assert(inbound_stats.connected_peers == 2);
         assert(inbound_stats.requests_sent == 2);
-        assert(outbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
+        assert(outbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5 + 17);
         assert(inbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
         outbound.eof = 1;
         inbound.eof = 1;

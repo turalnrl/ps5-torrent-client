@@ -19,6 +19,12 @@ extern "C" {
  *   writes (or return non-zero).
  * - it must not trust the path merely because the portable validator accepted it.
  */
+typedef int (*ps5tc_storage_read_at_fn)(void *context,
+                                        const char *relative_path,
+                                        uint64_t offset,
+                                        uint8_t *data,
+                                        size_t length);
+
 typedef int (*ps5tc_storage_write_at_fn)(void *context,
                                          const char *relative_path,
                                          uint64_t offset,
@@ -32,6 +38,13 @@ typedef int (*ps5tc_storage_write_at_fn)(void *context,
  * A callback failure can leave a partial write; callers should retry the
  * entire verified piece or use a transactional/temp-file strategy.
  */
+/* Reads a torrent-global byte range across one or more files. */
+int ps5tc_storage_read_range(const ps5tc_storage_file *files, size_t file_count,
+                             uint64_t global_offset,
+                             uint8_t *data, size_t length,
+                             ps5tc_storage_read_at_fn read_at,
+                             void *context);
+
 int ps5tc_storage_write_range(const ps5tc_storage_file *files, size_t file_count,
                               uint64_t global_offset,
                               const uint8_t *data, size_t length,

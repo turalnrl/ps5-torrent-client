@@ -294,7 +294,7 @@ int main(void) {
                suffix, sizeof(suffix) - 1);
 
         assert(ps5tc_download_session_create(&multi_session, multi_torrent,
-            sizeof(multi_torrent), local_peer_id, &ops, &listener_ops, write_memory,
+            sizeof(multi_torrent), local_peer_id, &ops, &listener_ops, NULL, write_memory,
             &store, &config) == 0);
         multi_meta = ps5tc_download_session_metainfo(multi_session);
         assert(multi_meta && multi_meta->is_multi_file == 1);

@@ -95,7 +95,7 @@ then run `build/ps5-torrent-client`. The default HTTP bind is
 `PS5TC_HTTP_BIND=0.0.0.0` and a random `PS5TC_HTTP_TOKEN` of at least 32 characters; the server refuses
 non-loopback binds without a sufficiently long token. Open
 `http://<computer-ip>:8080/src/ui/` and enter the same token in the UI's API
-token field. Keep the token private.
+token field. Keep the token private. The built-in HTTP server does not provide TLS; use it only on a trusted LAN or place it behind a TLS-terminating reverse proxy.
 
 ## PS5 build status
 

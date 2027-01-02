@@ -158,6 +158,9 @@ int main(void) {
     assert(stats.known_peers == 1 && stats.connected_peers == 1);
     assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5);
     assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 4] ==
+           PS5TC_PEER_EXTENDED);
+    assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 5] == 0);
+    assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 29 + 4] ==
            PS5TC_PEER_INTERESTED);
 
     memcpy(socket.incoming + socket.incoming_size, bitfield, sizeof(bitfield));

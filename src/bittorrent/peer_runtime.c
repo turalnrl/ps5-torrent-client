@@ -390,17 +390,15 @@ int ps5tc_peer_runtime_pump(ps5tc_peer_runtime *runtime, uint64_t now_ms,
     if (!runtime || !stats) return -1;
     memset(stats, 0, sizeof(*stats));
 
-    while (runtime->active_count < runtime->config.max_peers) {
+    /* Bound each pump to one new connect and one inbound handshake so a
+       slow endpoint cannot stall the UI/event loop for an entire peer batch. */
+    if (runtime->active_count < runtime->config.max_peers) {
         result = connect_one(runtime, now_ms);
         if (result < 0) return -1;
-        if (result == 0) break;
     }
-
-    for (i = 0; i < runtime->config.max_peers &&
-                runtime->active_count < runtime->config.max_peers; ++i) {
+    if (runtime->active_count < runtime->config.max_peers) {
         result = accept_one(runtime);
         if (result < 0) return -1;
-        if (result == 0) break;
     }
 
     active = rebuild_active_list(runtime);
@@ -436,6 +434,9 @@ int ps5tc_peer_runtime_pump(ps5tc_peer_runtime *runtime, uint64_t now_ms,
     }
 
     stats->known_peers = runtime->pool.count;
+    for (i = 0; i < runtime->config.max_peers; ++i)
+        if (runtime->slots[i].active && runtime->slots[i].inbound)
+            ++stats->known_peers;
     stats->connected_peers = active;
     stats->frames_processed = frames;
     stats->requests_sent = requests;

@@ -1,3 +1,7 @@
+#include "storage_write.h"
+
+#include <stdlib.h>
+
 int ps5tc_storage_read_range(const ps5tc_storage_file *files, size_t file_count,
                              uint64_t global_offset,
                              uint8_t *data, size_t length,
@@ -35,10 +39,6 @@ int ps5tc_storage_read_range(const ps5tc_storage_file *files, size_t file_count,
     if (spans != local) free(spans);
     return 0;
 }
-
-#include "storage_write.h"
-
-#include <stdlib.h>
 
 int ps5tc_storage_write_range(const ps5tc_storage_file *files, size_t file_count,
                               uint64_t global_offset,

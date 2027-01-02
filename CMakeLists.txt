@@ -8,6 +8,7 @@ project(ps5_torrent_client
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
 option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
+option(PS5TC_WITH_CURL_TRACKER "Build the desktop libcurl HTTP(S) tracker transport" OFF)
 option(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS "Build opt-in tests against a running Transmission 4.1+ daemon" OFF)
 
 # Portable C BitTorrent core: deliberately independent of C++ and external libraries.
@@ -77,17 +78,23 @@ target_include_directories(ps5tc_core PUBLIC
 )
 target_compile_features(ps5tc_core PUBLIC cxx_std_17)
 
-if(PS5TC_WITH_TRANSMISSION_RPC)
+if(PS5TC_WITH_TRANSMISSION_RPC OR PS5TC_WITH_CURL_TRACKER)
     find_package(CURL REQUIRED)
+    target_link_libraries(ps5tc_core PUBLIC CURL::libcurl)
+endif()
+
+if(PS5TC_WITH_CURL_TRACKER)
+    target_sources(ps5tc_core PRIVATE src/bittorrent/tracker_curl.cpp)
+    target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_CURL_TRACKER=1)
+endif()
+
+if(PS5TC_WITH_TRANSMISSION_RPC)
     find_package(nlohmann_json 3.11 REQUIRED)
     target_sources(ps5tc_core PRIVATE
         src/torrent/transmission_rpc_client.cpp
         src/torrent/transmission_engine.cpp
     )
-    target_link_libraries(ps5tc_core PUBLIC
-        CURL::libcurl
-        nlohmann_json::nlohmann_json
-    )
+    target_link_libraries(ps5tc_core PUBLIC nlohmann_json::nlohmann_json)
     target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_TRANSMISSION_RPC=1)
 endif()
 

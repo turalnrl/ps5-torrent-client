@@ -134,3 +134,6 @@ The ps5tc-native-download.elf artifact is a standalone C download runner built w
 The CI build artifact is available from the [PS5 native adapter smoke-test workflow](https://github.com/turalnrl/ps5-torrent-client/actions/runs/53273986390) under the artifact name `ps5tc-ps5-native-download-elf`.
 
 The runner currently supports plain HTTP tracker URLs through ps5tc_ps5_http_get; HTTPS-only trackers are rejected because a PS5 TLS transport has not yet been integrated. It does not yet accept magnet links, serve the web UI, persist resume state, or package as a signed PKG. Transfer execution and firmware 14.42 compatibility must be confirmed on the console.
+
+
+See [the firmware 14.42 validation checklist](../docs/PS5_14_42_VALIDATION.md) for console-side smoke, download, multi-file and resume tests.

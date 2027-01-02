@@ -106,7 +106,6 @@ static void make_peer_id(uint8_t peer_id[PS5TC_PEER_ID_SIZE]) {
 
 static int announce(ps5tc_download_session *session,
                     const ps5tc_metainfo *meta,
-                    const uint8_t peer_id[PS5TC_PEER_ID_SIZE],
                     ps5tc_tracker_event event,
                     uint64_t now_ms, uint64_t *next_announce_ms) {
     uint8_t *body = (uint8_t *)malloc(TRACKER_RESPONSE_CAPACITY);

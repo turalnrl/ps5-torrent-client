@@ -26,7 +26,7 @@ jobs:
       - name: Compile TCP and filesystem smoke-test ELF
         run: |
           "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
-            -Isrc/bittorrent -Iplatform/ps5 \
+            -Isrc -Isrc/bittorrent -Iplatform/ps5 \
             platform/ps5/smoke_test/main.c \
             platform/ps5/peer_socket_posix.c \
             platform/ps5/ps5_storage_posix.c \

@@ -21,6 +21,12 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef PS5TC_NATIVE_ENTRY_TEST
+int ps5tc_native_entry_probe(void) {
+    return 0;
+}
+#else
+
 #define TORRENT_FILE "/data/ps5tc/input.torrent"
 #define DOWNLOAD_ROOT "/data/ps5tc/downloads"
 #define LISTEN_PORT 6881U
@@ -246,3 +252,5 @@ cleanup:
     free(torrent_data);
     return exit_code;
 }
+
+#endif /* PS5TC_NATIVE_ENTRY_TEST */

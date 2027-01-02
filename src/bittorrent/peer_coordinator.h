@@ -61,6 +61,9 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *coordinator,
  * Binds an already-handshaken persistent connection to this coordinator.
  * Subsequent coordinator sends use this connection.
  */
+int ps5tc_peer_coordinator_send_extension_handshake(
+    ps5tc_peer_coordinator *coordinator);
+
 int ps5tc_peer_coordinator_set_extended_handler(
     ps5tc_peer_coordinator *coordinator,
     ps5tc_peer_extended_fn handler, void *context);

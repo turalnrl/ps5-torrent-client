@@ -125,10 +125,10 @@ int main() {
     assert(add.find("201 Created") != std::string::npos);
     const std::string boundary = "ps5tc-test-boundary";
     const std::string multipart =
-        "--" + boundary + "\\r\\n"
+        "--" + boundary + "\r\n"
         "Content-Disposition: form-data; name=\"torrent\"; filename=\"fixture.torrent\"\r\n"
-        "Content-Type: application/x-bittorrent\\r\\n\\r\\n"
-        "bencoded fixture bytes\\r\\n--" + boundary + "--\\r\\n";
+        "Content-Type: application/x-bittorrent\r\n\r\n"
+        "bencoded fixture bytes\r\n--" + boundary + "--\r\n";
     const auto uploaded = request(port, "POST", "/api/torrents/file", multipart,
                                   "local-test-token", "multipart/form-data; boundary=" + boundary);
     assert(uploaded.find("201 Created") != std::string::npos);

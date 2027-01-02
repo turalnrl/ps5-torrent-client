@@ -24,6 +24,7 @@ typedef struct ps5tc_download_progress {
     uint32_t total_pieces;
     uint32_t completed_pieces;
     uint64_t total_bytes;
+    uint64_t downloaded_bytes;
     uint64_t verified_bytes;
     size_t connected_peers;
     size_t known_peers;

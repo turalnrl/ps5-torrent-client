@@ -18,6 +18,9 @@ typedef int (*ps5tc_peer_send_fn)(void *context,
 typedef int (*ps5tc_peer_piece_fn)(void *context, uint32_t piece_index,
                                    uint32_t begin, const uint8_t *data,
                                    uint32_t length);
+typedef int (*ps5tc_peer_extended_fn)(void *context, size_t peer_index,
+                                      uint8_t extension_id,
+                                      const uint8_t *payload, size_t length);
 
 typedef struct ps5tc_peer_coordinator {
     ps5tc_peer_session session;
@@ -31,6 +34,8 @@ typedef struct ps5tc_peer_coordinator {
     void *send_context;
     ps5tc_peer_piece_fn on_piece;
     void *piece_context;
+    ps5tc_peer_extended_fn on_extended;
+    void *extended_context;
 } ps5tc_peer_coordinator;
 
 /*
@@ -56,6 +61,13 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *coordinator,
  * Binds an already-handshaken persistent connection to this coordinator.
  * Subsequent coordinator sends use this connection.
  */
+int ps5tc_peer_coordinator_send_extension_handshake(
+    ps5tc_peer_coordinator *coordinator);
+
+int ps5tc_peer_coordinator_set_extended_handler(
+    ps5tc_peer_coordinator *coordinator,
+    ps5tc_peer_extended_fn handler, void *context);
+
 int ps5tc_peer_coordinator_attach_connection(
     ps5tc_peer_coordinator *coordinator,
     ps5tc_peer_connection *connection);

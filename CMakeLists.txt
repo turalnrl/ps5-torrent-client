@@ -20,6 +20,9 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/peer_wire.c
     src/bittorrent/peer_transport.c
     src/bittorrent/peer_message.c
+    src/bittorrent/peer_extension.c
+    src/bittorrent/metadata_assembler.c
+    src/bittorrent/metadata_download.c
     src/bittorrent/peer_session.c
     src/bittorrent/piece_assembler.c
     src/bittorrent/storage_layout.c
@@ -169,6 +172,18 @@ endif()
     add_executable(ps5tc_peer_message_tests tests/test_peer_message.c)
     target_link_libraries(ps5tc_peer_message_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_message_tests COMMAND ps5tc_peer_message_tests)
+
+    add_executable(ps5tc_peer_extension_tests tests/test_peer_extension.c)
+    target_link_libraries(ps5tc_peer_extension_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_extension_tests COMMAND ps5tc_peer_extension_tests)
+
+    add_executable(ps5tc_metadata_assembler_tests tests/test_metadata_assembler.c)
+    target_link_libraries(ps5tc_metadata_assembler_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_metadata_assembler_tests COMMAND ps5tc_metadata_assembler_tests)
+
+    add_executable(ps5tc_metadata_download_tests tests/test_metadata_download.c)
+    target_link_libraries(ps5tc_metadata_download_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_metadata_download_tests COMMAND ps5tc_metadata_download_tests)
 
     add_executable(ps5tc_peer_session_tests tests/test_peer_session.c)
     target_link_libraries(ps5tc_peer_session_tests PRIVATE ps5tc_bittorrent)

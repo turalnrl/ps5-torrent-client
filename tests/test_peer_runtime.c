@@ -83,6 +83,15 @@ static void fake_close(void *context, void *handle) {
     ++socket->closed;
 }
 
+static int extended_message(void *context, size_t peer_index, uint8_t extension_id,
+                            const uint8_t *payload, size_t length) {
+    int *seen = (int *)context;
+    assert(peer_index == 0 && extension_id == 0);
+    assert(payload != NULL && length > 0);
+    ++*seen;
+    return 0;
+}
+
 static int accept_piece(void *context, uint32_t piece, uint32_t begin,
                         const uint8_t *data, uint32_t length) {
     (void)context;
@@ -110,6 +119,8 @@ int main(void) {
     uint32_t owners[2];
     uint8_t bitfield[] = {0, 0, 0, 2, PS5TC_PEER_BITFIELD, 0x80};
     uint8_t unchoke[] = {0, 0, 0, 1, PS5TC_PEER_UNCHOKE};
+    uint8_t extended[] = {0, 0, 0, 4, PS5TC_PEER_EXTENDED, 0, 'd', 'e'};
+    int extended_seen = 0;
 
     memset(&socket, 0, sizeof(socket));
     assert(ps5tc_peer_handshake_build(info_hash, remote_peer_id, NULL,
@@ -139,24 +150,32 @@ int main(void) {
     assert(ps5tc_peer_runtime_create(&runtime, &scheduler, local_have,
         sizeof(local_have), &ops, NULL, info_hash, peer_id, accept_piece, NULL,
         &config) == 0);
+    assert(ps5tc_peer_runtime_set_extended_handler(runtime, extended_message,
+                                                    &extended_seen) == 0);
     assert(ps5tc_peer_runtime_add_peers(runtime, &endpoint, 1) == 1);
 
     assert(ps5tc_peer_runtime_pump(runtime, 0, &stats) == 0);
     assert(stats.known_peers == 1 && stats.connected_peers == 1);
-    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5);
+    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5);
     assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 4] ==
+           PS5TC_PEER_EXTENDED);
+    assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 5] == 0);
+    assert(socket.outgoing[PS5TC_PEER_HANDSHAKE_SIZE + 29 + 4] ==
            PS5TC_PEER_INTERESTED);
 
     memcpy(socket.incoming + socket.incoming_size, bitfield, sizeof(bitfield));
     socket.incoming_size += sizeof(bitfield);
     memcpy(socket.incoming + socket.incoming_size, unchoke, sizeof(unchoke));
     socket.incoming_size += sizeof(unchoke);
+    memcpy(socket.incoming + socket.incoming_size, extended, sizeof(extended));
+    socket.incoming_size += sizeof(extended);
 
     assert(ps5tc_peer_runtime_pump(runtime, 10, &stats) == 0);
     assert(stats.connected_peers == 1);
-    assert(stats.frames_processed == 2);
+    assert(stats.frames_processed == 3);
+    assert(extended_seen == 1);
     assert(stats.requests_sent == 2);
-    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 2 * 17);
+    assert(socket.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5 + 2 * 17);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 0, 2) == 1);
     assert(ps5tc_request_scheduler_is_requested(&scheduler, 0, 2, 2) == 1);
 
@@ -222,7 +241,7 @@ int main(void) {
         assert(ps5tc_peer_runtime_pump(inbound_runtime, 10, &inbound_stats) == 0);
         assert(inbound_stats.connected_peers == 2);
         assert(inbound_stats.requests_sent == 2);
-        assert(outbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
+        assert(outbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 29 + 5 + 17);
         assert(inbound.sent == PS5TC_PEER_HANDSHAKE_SIZE + 5 + 17);
         outbound.eof = 1;
         inbound.eof = 1;

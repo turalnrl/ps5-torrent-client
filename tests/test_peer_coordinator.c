@@ -11,6 +11,7 @@ typedef struct fake_io {
     int fail_send;
     int pieces;
     ps5tc_request_scheduler *scheduler;
+    int extensions;
 } fake_io;
 
 static int fake_send(void *context, const uint8_t *data, size_t length)
@@ -19,6 +20,16 @@ static int fake_send(void *context, const uint8_t *data, size_t length)
     if (io->fail_send || length > sizeof(io->sent)) return -1;
     memcpy(io->sent, data, length);
     io->sent_size = length;
+    return 0;
+}
+
+static int accept_extended(void *context, size_t peer_index, uint8_t extension_id,
+                           const uint8_t *payload, size_t length)
+{
+    fake_io *io = (fake_io *)context;
+    assert(peer_index == 0 && extension_id == 3);
+    assert(length == 2 && memcmp(payload, "xy", 2) == 0);
+    ++io->extensions;
     return 0;
 }
 
@@ -48,7 +59,7 @@ int main(void)
     uint8_t choke[5] = {0,0,0,1,PS5TC_PEER_CHOKE};
     uint8_t piece[15] = {0,0,0,11,PS5TC_PEER_PIECE,
                          0,0,0,0, 0,0,0,0, 'o','k'};
-    fake_io io = {{0}, 0, 0, 0, NULL};
+    fake_io io = {{0}, 0, 0, 0, NULL, 0};
 
     assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
                                         requested, completed,
@@ -61,6 +72,14 @@ int main(void)
                                        sizeof(stream_buffer), &scheduler,
                                        local_have, sizeof(local_have),
                                        fake_send, &io, accept_piece, &io) == 0);
+    assert(ps5tc_peer_coordinator_set_extended_handler(
+        &coordinator, accept_extended, &io) == 0);
+    {
+        const uint8_t extended[] = {0,0,0,4,PS5TC_PEER_EXTENDED,3,'x','y'};
+        assert(ps5tc_peer_coordinator_feed(&coordinator, extended,
+                                           sizeof(extended)) == 1);
+        assert(io.extensions == 1);
+    }
     peer_bits[0] = 0x80U;
     assert(ps5tc_peer_coordinator_set_interested(&coordinator, 1) == 0);
     assert(io.sent_size == 5 && io.sent[4] == PS5TC_PEER_INTERESTED);

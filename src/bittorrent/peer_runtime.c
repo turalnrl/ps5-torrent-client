@@ -30,6 +30,8 @@ struct ps5tc_peer_runtime {
     ps5tc_peer_piece_fn on_piece;
     void *piece_context;
     ps5tc_peer_runtime_config config;
+    ps5tc_peer_extended_fn on_extended;
+    void *extended_context;
 
     ps5tc_peer_pool pool;
     ps5tc_peer_pool_entry *pool_entries;
@@ -141,7 +143,10 @@ static int connect_one(ps5tc_peer_runtime *runtime, uint64_t now_ms) {
             runtime->on_piece, runtime->piece_context) != 0 ||
         ps5tc_peer_coordinator_attach_connection(&slot->coordinator,
                                                 &slot->connection) != 0 ||
-        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0) {
+        ps5tc_peer_coordinator_send_extension_handshake(&slot->coordinator) != 0 ||
+        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0 ||
+        ps5tc_peer_coordinator_set_extended_handler(&slot->coordinator,
+            runtime->on_extended, runtime->extended_context) != 0) {
         ps5tc_peer_connection_close(&slot->connection);
         (void)ps5tc_peer_pool_mark_failed(&runtime->pool, pool_index, now_ms);
         return 0;
@@ -212,7 +217,10 @@ static int accept_one(ps5tc_peer_runtime *runtime) {
             runtime->on_piece, runtime->piece_context) != 0 ||
         ps5tc_peer_coordinator_attach_connection(&slot->coordinator,
                                                 &slot->connection) != 0 ||
-        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0) {
+        ps5tc_peer_coordinator_send_extension_handshake(&slot->coordinator) != 0 ||
+        ps5tc_peer_coordinator_set_interested(&slot->coordinator, 1) != 0 ||
+        ps5tc_peer_coordinator_set_extended_handler(&slot->coordinator,
+            runtime->on_extended, runtime->extended_context) != 0) {
         ps5tc_peer_connection_close(&slot->connection);
         return 1;
     }
@@ -346,6 +354,21 @@ int ps5tc_peer_runtime_create(
         }
     }
     *out = runtime;
+    return 0;
+}
+
+int ps5tc_peer_runtime_set_extended_handler(
+    ps5tc_peer_runtime *runtime, ps5tc_peer_extended_fn handler, void *context) {
+    size_t i;
+    if (!runtime) return -1;
+    runtime->on_extended = handler;
+    runtime->extended_context = context;
+    for (i = 0; i < runtime->config.max_peers; ++i) {
+        if (runtime->slots[i].active &&
+            ps5tc_peer_coordinator_set_extended_handler(
+                &runtime->slots[i].coordinator, handler, context) != 0)
+            return -1;
+    }
     return 0;
 }
 

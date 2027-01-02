@@ -60,6 +60,28 @@ int ps5tc_peer_coordinator_init(ps5tc_peer_coordinator *c,
 }
 
 
+int ps5tc_peer_coordinator_send_extension_handshake(
+    ps5tc_peer_coordinator *c)
+{
+    static const uint8_t payload[] = "d1:md11:ut_metadatai1eee";
+    uint8_t frame[64];
+    size_t written = 0;
+    if (!c || !c->send ||
+        ps5tc_peer_message_encode_extended(0, payload, sizeof(payload) - 1u,
+            frame, sizeof(frame), &written) != 0)
+        return -1;
+    return c->send(c->send_context, frame, written);
+}
+
+int ps5tc_peer_coordinator_set_extended_handler(
+    ps5tc_peer_coordinator *c, ps5tc_peer_extended_fn handler, void *context)
+{
+    if (c == NULL) return -1;
+    c->on_extended = handler;
+    c->extended_context = context;
+    return 0;
+}
+
 int ps5tc_peer_coordinator_attach_connection(
     ps5tc_peer_coordinator *c, ps5tc_peer_connection *connection)
 {
@@ -228,6 +250,11 @@ int ps5tc_peer_coordinator_feed(ps5tc_peer_coordinator *c,
             if (ps5tc_request_scheduler_release_peer(c->scheduler, c->peer_index) < 0) {
                 return -1;
             }
+        } else if (event.type == PS5TC_PEER_EVENT_EXTENDED) {
+            if (c->on_extended && c->on_extended(c->extended_context,
+                    c->peer_index, event.extension_id,
+                    event.extension_payload, event.extension_payload_size) != 0)
+                return -1;
         } else if (event.type == PS5TC_PEER_EVENT_PIECE) {
             if (ps5tc_request_scheduler_is_requested_by_peer(
                     c->scheduler, c->peer_index, event.piece_index,

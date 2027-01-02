@@ -45,6 +45,8 @@ int ps5tc_peer_message_parse(const uint8_t *data, size_t size,
         return length == 13 ? 0 : -1;
     case PS5TC_PEER_PIECE:
         return length >= 10 ? 0 : -1;
+    case PS5TC_PEER_EXTENDED:
+        return length >= 2 ? 0 : -1;
     default:
         return -2; /* Unknown extension/message ID. */
     }
@@ -85,5 +87,28 @@ int ps5tc_peer_message_encode_request(uint8_t id, uint32_t piece_index,
     write_u32(out + 9, begin);
     write_u32(out + 13, length);
     *written = 17;
+    return 0;
+}
+
+int ps5tc_peer_message_encode_extended(uint8_t extension_id,
+                                       const uint8_t *payload,
+                                       size_t payload_size,
+                                       uint8_t *out, size_t capacity,
+                                       size_t *written) {
+    size_t frame_payload_size;
+    if (!out || !written || (payload_size != 0 && !payload) ||
+        payload_size > PS5TC_PEER_MESSAGE_MAX_SIZE - 2u)
+        return -1;
+    frame_payload_size = payload_size + 2u;
+    if (capacity < frame_payload_size + PS5TC_PEER_MESSAGE_HEADER_SIZE)
+        return -1;
+    write_u32(out, (uint32_t)frame_payload_size);
+    out[4] = PS5TC_PEER_EXTENDED;
+    out[5] = extension_id;
+    if (payload_size != 0) {
+        /* Payload may overlap output only if caller provides a separate buffer. */
+        for (size_t i = 0; i < payload_size; ++i) out[6 + i] = payload[i];
+    }
+    *written = frame_payload_size + PS5TC_PEER_MESSAGE_HEADER_SIZE;
     return 0;
 }

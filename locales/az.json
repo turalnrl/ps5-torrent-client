@@ -62,6 +62,7 @@
   "api_token": "API giriş tokeni",
   "api_token_hint": "Yalnız serverdə token aktivdirsə daxil edin.",
   "api_error": "Serverlə əlaqə qurulmadı.",
-  "api_disconnected": "Server əlçatan deyil.",
-  "confirm_remove": "Torrent siyahıdan silinsin? Fayllar saxlanılacaq."
+  "api_disconnected": "Server əlçatan deyil",
+  "confirm_remove": "Torrent siyahıdan silinsin? Fayllar saxlanılacaq.",
+  "api_connected": "Serverə qoşulub"
 }

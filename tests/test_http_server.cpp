@@ -62,7 +62,7 @@ std::uint16_t unused_port() {
 
 std::string request(std::uint16_t port, const std::string& method,
                     const std::string& path, const std::string& body = {},
-                    const std::string& token = {}) {
+                    const std::string& token = {},\n                    const std::string& content_type = "application/json") {
     const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return {};
     sockaddr_in address{};
@@ -122,6 +122,20 @@ int main() {
         R"({"magnet_uri":"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"})",
         "local-test-token");
     assert(add.find("201 Created") != std::string::npos);
+    const std::string boundary = "ps5tc-test-boundary";
+    const std::string multipart =
+        "--" + boundary + "\\r\\n"
+        "Content-Disposition: form-data; name=\\"torrent\\"; filename=\\"fixture.torrent\\"\\r\\n"
+        "Content-Type: application/x-bittorrent\\r\\n\\r\\n"
+        "bencoded fixture bytes\\r\\n--" + boundary + "--\\r\\n";
+    const auto uploaded = request(port, "POST", "/api/torrents/file", multipart,
+                                  "local-test-token", "multipart/form-data; boundary=" + boundary);
+    assert(uploaded.find("201 Created") != std::string::npos);
+
+    const auto static_ui = request(port, "GET", "/src/ui/index.html");
+    assert(static_ui.find("200 OK") != std::string::npos);
+    assert(static_ui.find("PS5 TORRENT") != std::string::npos);
+
     const std::string base = std::string("/api/torrents/") + FakeEngine::hash + "/";
     assert(request(port, "POST", base + "pause", "{}", "local-test-token").find("200 OK") != std::string::npos);
     assert(request(port, "POST", base + "resume", "{}", "local-test-token").find("200 OK") != std::string::npos);

@@ -103,3 +103,32 @@ exact firmware before any compatibility claim is made.
 
 The documented output is a folder-based title registered through
 ShadowMountPlus. It is not automatically a conventional installable PKG.
+
+## Portable native download-session controller
+
+`src/bittorrent/download_session.c` composes the portable metainfo parser,
+request scheduler, peer runtime, piece assembler and storage writer. It supports
+single-file and multi-file metadata layouts, lazily allocates piece buffers as
+blocks arrive, verifies each complete piece against the metainfo SHA-1, and
+commits verified byte ranges through the caller-provided storage callback.
+
+A native caller creates a session with `ps5tc_download_session_create()`,
+supplies `ps5tc_ps5_peer_socket_ops`, `ps5tc_ps5_peer_listener_ops` and
+`ps5tc_ps5_storage_write_at`, and sets `peer_runtime.listen_port` to the port
+opened by the managed inbound listener. `ps5tc_download_session_announce()`
+then obtains peers through the injected HTTP callback. Repeated calls to
+`ps5tc_download_session_pump()` drive outbound and inbound connections,
+peer-wire input, request scheduling and verified storage commits.
+
+The controller currently consumes compact IPv4 peers supplied by an external
+tracker-discovery caller. The tracker HTTP parser and announce builder exist,
+but a concrete PS5 HTTP/HTTPS GET transport is still required. The host
+integration test exercises a complete single-file transfer through a fake peer
+and memory-backed storage; it does not replace a real firmware 14.42 test.
+
+
+## Native download ELF
+
+The ps5tc-native-download.elf artifact is a standalone C download runner built with the pinned PS5 payload SDK. It expects a BitTorrent v1 .torrent file at /data/ps5tc/input.torrent, creates /data/ps5tc/downloads, opens the inbound peer listener on TCP port 6881, announces to the torrent's primary announce URL, and downloads verified pieces into the storage root.
+
+The runner currently supports plain HTTP tracker URLs through ps5tc_ps5_http_get; HTTPS-only trackers are rejected because a PS5 TLS transport has not yet been integrated. It does not yet accept magnet links, serve the web UI, persist resume state, or package as a signed PKG. Transfer execution and firmware 14.42 compatibility must be confirmed on the console.

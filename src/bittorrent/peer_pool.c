@@ -90,7 +90,8 @@ int ps5tc_peer_pool_mark_failed(ps5tc_peer_pool *pool, size_t entry_index,
     uint64_t delay;
     uint32_t i;
     if (!pool || !pool->entries || entry_index >= pool->count ||
-        pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTING)
+        (pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTING &&
+         pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTED))
         return -1;
     entry = &pool->entries[entry_index];
     ++entry->attempts;

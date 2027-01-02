@@ -173,6 +173,102 @@ static void ps5tc_posix_close(void *context, void *socket_handle)
     free(handle);
 }
 
+
+typedef struct ps5tc_posix_listener {
+    int fd;
+} ps5tc_posix_listener;
+
+static void *ps5tc_posix_open_listener(void *context, uint16_t port,
+                                       uint32_t backlog) {
+    struct sockaddr_in address;
+    ps5tc_posix_listener *listener;
+    int flags;
+    int reuse = 1;
+    (void)context;
+    if (port == 0 || backlog == 0) return NULL;
+    listener = (ps5tc_posix_listener *)malloc(sizeof(*listener));
+    if (!listener) return NULL;
+    listener->fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (listener->fd < 0) {
+        free(listener);
+        return NULL;
+    }
+    (void)setsockopt(listener->fd, SOL_SOCKET, SO_REUSEADDR,
+                     &reuse, sizeof(reuse));
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_ANY);
+    address.sin_port = htons(port);
+    if (bind(listener->fd, (struct sockaddr *)&address, sizeof(address)) != 0 ||
+        listen(listener->fd, backlog > (uint32_t)INT_MAX
+                                ? INT_MAX : (int)backlog) != 0)
+        goto fail;
+    flags = fcntl(listener->fd, F_GETFL, 0);
+    if (flags < 0 || fcntl(listener->fd, F_SETFL, flags | O_NONBLOCK) < 0)
+        goto fail;
+    return listener;
+fail:
+    close(listener->fd);
+    free(listener);
+    return NULL;
+}
+
+static int ps5tc_posix_accept_peer(void *context, void *listener_handle,
+                                   void **accepted_socket, char ipv4[16],
+                                   uint16_t *port, uint32_t timeout_ms) {
+    ps5tc_posix_listener *listener = (ps5tc_posix_listener *)listener_handle;
+    struct sockaddr_in address;
+    socklen_t address_length = sizeof(address);
+    ps5tc_posix_socket *handle;
+    struct timeval io_timeout;
+    int fd;
+    (void)context;
+    if (!listener || listener->fd < 0 || !accepted_socket || !ipv4 ||
+        !port || timeout_ms == 0)
+        return -1;
+    *accepted_socket = NULL;
+    fd = accept(listener->fd, (struct sockaddr *)&address, &address_length);
+    if (fd < 0) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+            return 0;
+        return -1;
+    }
+    handle = (ps5tc_posix_socket *)malloc(sizeof(*handle));
+    if (!handle) {
+        close(fd);
+        return -1;
+    }
+    handle->fd = fd;
+    handle->handshake_received = 0;
+    io_timeout.tv_sec = (time_t)(timeout_ms / 1000U);
+    io_timeout.tv_usec = (suseconds_t)((timeout_ms % 1000U) * 1000U);
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &io_timeout,
+                   sizeof(io_timeout)) != 0 ||
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &io_timeout,
+                   sizeof(io_timeout)) != 0 ||
+        inet_ntop(AF_INET, &address.sin_addr, ipv4, 16) == NULL) {
+        ps5tc_posix_close(NULL, handle);
+        return -1;
+    }
+#ifdef SO_NOSIGPIPE
+    {
+        int enabled = 1;
+        (void)setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
+    }
+#endif
+    *port = ntohs(address.sin_port);
+    *accepted_socket = handle;
+    return 1;
+}
+
+static void ps5tc_posix_close_listener(void *context, void *listener_handle) {
+    ps5tc_posix_listener *listener = (ps5tc_posix_listener *)listener_handle;
+    (void)context;
+    if (!listener) return;
+    if (listener->fd >= 0) close(listener->fd);
+    free(listener);
+}
+
 int ps5tc_ps5_peer_socket_ops_init(ps5tc_peer_socket_ops *ops)
 {
     if (ops == NULL)
@@ -182,5 +278,14 @@ int ps5tc_ps5_peer_socket_ops_init(ps5tc_peer_socket_ops *ops)
     ops->send_bytes = ps5tc_posix_send;
     ops->recv_bytes = ps5tc_posix_receive;
     ops->close_peer = ps5tc_posix_close;
+    return 0;
+}
+
+int ps5tc_ps5_peer_listener_ops_init(ps5tc_peer_listener_ops *ops) {
+    if (!ops) return -1;
+    memset(ops, 0, sizeof(*ops));
+    ops->open_listener = ps5tc_posix_open_listener;
+    ops->accept_peer = ps5tc_posix_accept_peer;
+    ops->close_listener = ps5tc_posix_close_listener;
     return 0;
 }

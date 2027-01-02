@@ -87,6 +87,33 @@ int main(void)
 
     assert(ps5tc_request_scheduler_init(&scheduler, 3, 32768, 73728,
                                         16384, requested, completed, 0) == -1);
+    {
+        ps5tc_peer_session fair_peers[2];
+        uint8_t fair_bits_a[1] = {0x80};
+        uint8_t fair_bits_b[1] = {0x80};
+        uint8_t fair_requested[1] = {0};
+        uint8_t fair_completed[1] = {0};
+        uint8_t fair_have[1] = {0};
+        uint32_t fair_owners[2];
+        assert(ps5tc_peer_session_init(&fair_peers[0], 1, fair_bits_a, 1) == 0);
+        assert(ps5tc_peer_session_init(&fair_peers[1], 1, fair_bits_b, 1) == 0);
+        set_piece(fair_bits_a, 0);
+        set_piece(fair_bits_b, 0);
+        fair_peers[0].peer_choking = 0;
+        fair_peers[1].peer_choking = 0;
+        assert(ps5tc_request_scheduler_init(&scheduler, 1, 4, 4, 2,
+            fair_requested, fair_completed, sizeof(fair_requested)) == 0);
+        assert(ps5tc_request_scheduler_set_owner_storage(&scheduler,
+            fair_owners, 2) == 0);
+        assert(ps5tc_request_scheduler_next(&scheduler, fair_peers, 2,
+            fair_have, sizeof(fair_have), &request) == 1);
+        assert(request.peer_index == 0 && request.begin == 0);
+        assert(ps5tc_request_scheduler_next(&scheduler, fair_peers, 2,
+            fair_have, sizeof(fair_have), &request) == 1);
+        assert(request.peer_index == 1 && request.begin == 2);
+        assert(fair_owners[0] == 0 && fair_owners[1] == 1);
+    }
+
     puts("request scheduler tests passed");
     return 0;
 }

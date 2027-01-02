@@ -127,6 +127,7 @@ int ps5tc_request_scheduler_init(ps5tc_request_scheduler *s,
     s->completed_bitmap = completed_bitmap;
     s->request_owner = NULL;
     s->request_owner_capacity = 0;
+    s->next_peer_cursor = 0;
     return 0;
 }
 
@@ -224,7 +225,8 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
         if (bit_get(local_have_bitmap, piece)) {
             continue;
         }
-        for (size_t p = 0; p < peer_count; ++p) {
+        for (size_t offset = 0; offset < peer_count; ++offset) {
+            size_t p = (s->next_peer_cursor + offset) % peer_count;
             if (!peers[p].peer_choking &&
                 ps5tc_peer_session_has_piece(&peers[p], piece) == 1) {
                 if (availability == 0) {
@@ -291,6 +293,7 @@ int ps5tc_request_scheduler_next(ps5tc_request_scheduler *s,
             s->request_owner[slot] = (uint32_t)selected_peer;
         }
         out->peer_index = selected_peer;
+        s->next_peer_cursor = (selected_peer + 1U) % peer_count;
         out->piece_index = selected_piece;
         out->begin = (uint32_t)begin;
         out->length = (uint32_t)length;

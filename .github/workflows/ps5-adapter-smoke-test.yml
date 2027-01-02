@@ -23,18 +23,29 @@ jobs:
           git -C /tmp/ps5-sdk checkout dfcd88c5
           make -C /tmp/ps5-sdk DESTDIR="$HOME/ps5sdk" install
 
-      - name: Compile TCP and filesystem smoke-test ELF
+      - name: Compile portable torrent core and PS5 adapter smoke-test ELF
         run: |
           "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
-            -Isrc/bittorrent -Iplatform/ps5 \
+            -Isrc -Isrc/bittorrent -Iplatform/ps5 \
             platform/ps5/smoke_test/main.c \
             platform/ps5/peer_socket_posix.c \
             platform/ps5/ps5_storage_posix.c \
             -o ps5tc-adapter-smoke.elf
+          "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
+            -Isrc -Isrc/bittorrent -Iplatform/ps5 \
+            platform/ps5/native_main.c \
+            platform/ps5/peer_socket_posix.c \
+            platform/ps5/ps5_storage_posix.c \
+            platform/ps5/tracker_http_posix.c \
+            src/bittorrent/*.c \
+            -o ps5tc-native-download.elf
           file ps5tc-adapter-smoke.elf
+          file ps5tc-native-download.elf
 
       - name: Upload smoke-test ELF
         uses: actions/upload-artifact@v4
         with:
-          name: ps5tc-adapter-smoke-elf
-          path: ps5tc-adapter-smoke.elf
+          name: ps5tc-ps5-native-download-elf
+          path: |
+            ps5tc-adapter-smoke.elf
+            ps5tc-native-download.elf

@@ -57,7 +57,8 @@ jobs:
           cmake -S . -B build \
             -DPS5TC_BUILD_TESTS=ON \
             -DPS5TC_WITH_TRANSMISSION_RPC=ON \
-            -DPS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS=ON
+            -DPS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS=ON \
+            -DPS5TC_WITH_CURL_TRACKER=ON
 
       - name: Build
         run: cmake --build build --parallel

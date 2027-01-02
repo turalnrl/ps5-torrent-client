@@ -8,6 +8,7 @@ project(ps5_torrent_client
 
 option(PS5TC_BUILD_TESTS "Build portable unit tests" ON)
 option(PS5TC_WITH_TRANSMISSION_RPC "Build the Transmission 4.1+ JSON-RPC client" OFF)
+option(PS5TC_WITH_CURL_TRACKER "Build the desktop libcurl HTTP(S) tracker transport" OFF)
 option(PS5TC_WITH_TRANSMISSION_INTEGRATION_TESTS "Build opt-in tests against a running Transmission 4.1+ daemon" OFF)
 
 # Portable C BitTorrent core: deliberately independent of C++ and external libraries.
@@ -28,6 +29,8 @@ add_library(ps5tc_bittorrent STATIC
     src/bittorrent/peer_stream.c
     src/bittorrent/peer_coordinator.c
     src/bittorrent/peer_pool.c
+    src/bittorrent/peer_runtime.c
+    src/bittorrent/download_session.c
 )
 target_include_directories(ps5tc_bittorrent PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/bittorrent
@@ -75,17 +78,23 @@ target_include_directories(ps5tc_core PUBLIC
 )
 target_compile_features(ps5tc_core PUBLIC cxx_std_17)
 
-if(PS5TC_WITH_TRANSMISSION_RPC)
+if(PS5TC_WITH_TRANSMISSION_RPC OR PS5TC_WITH_CURL_TRACKER)
     find_package(CURL REQUIRED)
+    target_link_libraries(ps5tc_core PUBLIC CURL::libcurl)
+endif()
+
+if(PS5TC_WITH_CURL_TRACKER)
+    target_sources(ps5tc_core PRIVATE src/bittorrent/tracker_curl.cpp)
+    target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_CURL_TRACKER=1)
+endif()
+
+if(PS5TC_WITH_TRANSMISSION_RPC)
     find_package(nlohmann_json 3.11 REQUIRED)
     target_sources(ps5tc_core PRIVATE
         src/torrent/transmission_rpc_client.cpp
         src/torrent/transmission_engine.cpp
     )
-    target_link_libraries(ps5tc_core PUBLIC
-        CURL::libcurl
-        nlohmann_json::nlohmann_json
-    )
+    target_link_libraries(ps5tc_core PUBLIC nlohmann_json::nlohmann_json)
     target_compile_definitions(ps5tc_core PUBLIC PS5TC_WITH_TRANSMISSION_RPC=1)
 endif()
 
@@ -207,6 +216,14 @@ endif()
     target_link_libraries(ps5tc_peer_pool_tests PRIVATE ps5tc_bittorrent)
     add_test(NAME ps5tc_peer_pool_tests COMMAND ps5tc_peer_pool_tests)
 
+    add_executable(ps5tc_peer_runtime_tests tests/test_peer_runtime.c)
+    target_link_libraries(ps5tc_peer_runtime_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_peer_runtime_tests COMMAND ps5tc_peer_runtime_tests)
+
+    add_executable(ps5tc_download_session_tests tests/test_download_session.c)
+    target_link_libraries(ps5tc_download_session_tests PRIVATE ps5tc_bittorrent)
+    add_test(NAME ps5tc_download_session_tests COMMAND ps5tc_download_session_tests)
+
     if(UNIX)
         add_executable(ps5tc_ps5_storage_posix_tests
             tests/test_ps5_storage_posix.c
@@ -239,6 +256,25 @@ endif()
         PS5TC_NATIVE_ENTRY_TEST=1
     )
     add_test(NAME ps5tc_ps5_native_probe_test COMMAND ps5tc_ps5_native_probe_test)
+
+    if(UNIX)
+        add_executable(ps5tc_ps5_tracker_http_tests
+            tests/test_ps5_tracker_http.c
+            platform/ps5/tracker_http_posix.c
+        )
+        target_include_directories(ps5tc_ps5_tracker_http_tests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+        )
+        target_link_libraries(ps5tc_ps5_tracker_http_tests PRIVATE Threads::Threads)
+        add_test(NAME ps5tc_ps5_tracker_http_tests COMMAND ps5tc_ps5_tracker_http_tests)
+    endif()
+
+    if(UNIX AND PS5TC_WITH_CURL_TRACKER)
+        add_executable(ps5tc_tracker_curl_tests tests/test_tracker_curl.cpp)
+        target_link_libraries(ps5tc_tracker_curl_tests PRIVATE ps5tc_core Threads::Threads)
+        add_test(NAME ps5tc_tracker_curl_tests COMMAND ps5tc_tracker_curl_tests)
+    endif()
 
     if(UNIX AND PS5TC_WITH_TRANSMISSION_RPC)
         add_executable(ps5tc_http_server_tests

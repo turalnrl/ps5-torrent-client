@@ -178,6 +178,19 @@ cleanup:
     return result;
 }
 
+static int test_listener_adapter(void)
+{
+    ps5tc_peer_listener_ops ops;
+    void *listener;
+    if (ps5tc_ps5_peer_listener_ops_init(&ops) != 0)
+        return -1;
+    listener = ops.open_listener(ops.context, 51413, 4);
+    if (listener == NULL)
+        return -1;
+    ops.close_listener(ops.context, listener);
+    return 0;
+}
+
 static char storage_error[96] = "unknown";
 static int storage_errno = 0;
 
@@ -259,16 +272,19 @@ int main(void)
 {
     int tcp_ok;
     int storage_ok;
+    int listener_ok;
     char summary[256];
 
     tcp_ok = test_tcp_adapter() == 0;
+    listener_ok = test_listener_adapter() == 0;
     storage_ok = test_storage_adapter() == 0;
 
     (void)snprintf(summary, sizeof(summary),
-                   "PS5TC: TCP %s | Storage %s (%s, errno=%d)",
+                   "PS5TC: TCP %s | Listener %s | Storage %s (%s, errno=%d)",
                    tcp_ok ? "PASS" : "FAIL",
+                   listener_ok ? "PASS" : "FAIL",
                    storage_ok ? "PASS" : "FAIL",
                    storage_error, storage_errno);
     report(summary);
-    return (tcp_ok && storage_ok) ? 0 : 1;
+    return (tcp_ok && listener_ok && storage_ok) ? 0 : 1;
 }

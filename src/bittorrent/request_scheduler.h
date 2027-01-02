@@ -21,6 +21,7 @@ typedef struct ps5tc_request_scheduler {
     uint8_t *completed_bitmap;
     uint32_t *request_owner;
     size_t request_owner_capacity;
+    size_t next_peer_cursor; /* Round-robin peer selection cursor. */
 } ps5tc_request_scheduler;
 
 typedef struct ps5tc_block_request {

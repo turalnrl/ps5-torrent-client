@@ -26,12 +26,14 @@ jobs:
       - name: Compile native peer socket adapter
         run: |
           "$HOME/ps5sdk/bin/prospero-clang" -Wall -Wextra -Wpedantic -O2 \
-            -Isrc/bittorrent -Iplatform/ps5 \
+            -Isrc -Isrc/bittorrent -Iplatform/ps5 \
             -c platform/ps5/peer_socket_posix.c \
             -o ps5-peer-socket-posix.o
 
       - name: Upload adapter object
         uses: actions/upload-artifact@v4
         with:
-          name: ps5-peer-socket-posix-object
-          path: ps5-peer-socket-posix.o
+          name: ps5-native-network-adapter-objects
+          path: |
+            ps5-peer-socket-posix.o
+            ps5-tracker-http-posix.o

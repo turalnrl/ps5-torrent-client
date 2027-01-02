@@ -6,7 +6,7 @@
  * notification/log for progress. Only plain HTTP trackers are supported by
  * the current POSIX tracker adapter; HTTPS-only announce URLs fail clearly.
  */
-#include "bittorrent/download_session.h"
+#include "download_session.h"
 #include "peer_socket_posix.h"
 #include "ps5_storage_posix.h"
 #include "tracker_http_posix.h"

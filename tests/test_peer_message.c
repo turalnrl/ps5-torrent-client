@@ -37,7 +37,7 @@ int main(void) {
     assert(ps5tc_peer_message_parse(buf, 6, &view) == -1); /* bad choke size */
     buf[3] = 1; buf[4] = 99;
     assert(ps5tc_peer_message_parse(buf, 5, &view) == -2); /* unknown ID */
-    assert(ps5tc_peer_message_encode_request(PS5TC_PEER_REQUEST, 1, 0,
+    {\n        const uint8_t handshake[] = "d1:md11:ut_metadatai3eee";\n        assert(ps5tc_peer_message_encode_extended(0, handshake, sizeof(handshake)-1,\n                                                   buf, sizeof(buf), &written) == 0);\n        assert(ps5tc_peer_message_parse(buf, written, &view) == 0);\n        assert(view.id == PS5TC_PEER_EXTENDED);\n        assert(view.payload_size == sizeof(handshake));\n        assert(view.payload[0] == 0);\n        assert(memcmp(view.payload + 1, handshake, sizeof(handshake)-1) == 0);\n        assert(ps5tc_peer_message_encode_extended(1, handshake, sizeof(handshake)-1,\n                                                   buf, 5, &written) == -1);\n    }\n\n    assert(ps5tc_peer_message_encode_request(PS5TC_PEER_REQUEST, 1, 0,
                                               20000, buf, sizeof(buf),
                                               &written) == -1);
     return 0;

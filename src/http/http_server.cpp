@@ -210,8 +210,15 @@ bool is_loopback_bind(const std::string& address) {
 }
 
 bool authorized(const Request& request, const HttpServerConfig& config) {
-    return config.bearer_token.empty() ||
-        request.authorization == "Bearer " + config.bearer_token;
+    if (config.bearer_token.empty()) return true;
+    const std::string expected = "Bearer " + config.bearer_token;
+    if (request.authorization.size() != expected.size()) return false;
+    unsigned char difference = 0;
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        difference |= static_cast<unsigned char>(request.authorization[i]) ^
+                      static_cast<unsigned char>(expected[i]);
+    }
+    return difference == 0;
 }
 
 std::string multipart_file(const Request& request, std::string& filename) {

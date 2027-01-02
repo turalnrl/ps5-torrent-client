@@ -124,6 +124,9 @@ int main() {
     }
     assert(rejected_weak_lan_token);
 
+    lan_config.bearer_token = std::string(32, 'x');
+    ps5tc::http::HttpServer strong_lan_server(manager, lan_config);
+
     ps5tc::http::HttpServerConfig config;
     config.port = port;
     config.ui_directory = "../src/ui";

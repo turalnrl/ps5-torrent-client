@@ -76,7 +76,7 @@ std::string request(std::uint16_t port, const std::string& method,
     }
     std::string wire = method + " " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n";
     if (!token.empty()) wire += "Authorization: Bearer " + token + "\r\n";
-    if (!body.empty()) wire += "Content-Type: application/json\r\n";
+    if (!body.empty()) wire += "Content-Type: " + content_type + "\r\n";
     wire += "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
     std::size_t sent = 0;
     while (sent < wire.size()) {

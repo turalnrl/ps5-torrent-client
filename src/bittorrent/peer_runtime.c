@@ -95,8 +95,8 @@ static int connect_one(ps5tc_peer_runtime *runtime, uint64_t now_ms) {
 
     slot = &runtime->slots[slot_index];
     (void)snprintf(ipv4, sizeof(ipv4), "%u.%u.%u.%u",
-                   endpoint.ip[0], endpoint.ip[1],
-                   endpoint.ip[2], endpoint.ip[3]);
+                   (unsigned)endpoint.ip[0], (unsigned)endpoint.ip[1],
+                   (unsigned)endpoint.ip[2], (unsigned)endpoint.ip[3]);
     memset(&slot->connection, 0, sizeof(slot->connection));
     result = ps5tc_peer_connection_open(
         &slot->connection, &runtime->socket_ops, ipv4, endpoint.port,

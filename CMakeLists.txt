@@ -245,7 +245,7 @@ endif()
             tests/test_http_server.cpp
             src/http/http_server.cpp
         )
-        target_link_libraries(ps5tc_http_server_tests PRIVATE ps5tc_core)
+        target_link_libraries(ps5tc_http_server_tests PRIVATE ps5tc_core Threads::Threads)
         add_test(NAME ps5tc_http_server_tests COMMAND ps5tc_http_server_tests)
     endif()
 endif()

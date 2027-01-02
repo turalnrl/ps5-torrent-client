@@ -16,6 +16,8 @@ typedef struct fake_socket {
 
 typedef struct memory_store {
     uint8_t bytes[4];
+    uint8_t first[2];
+    uint8_t second[2];
 } memory_store;
 
 static void *fake_connect(void *context, const char *ip, uint16_t port,
@@ -79,9 +81,23 @@ static int fake_tracker_get(void *context, const char *url,
 static int write_memory(void *context, const char *path, uint64_t offset,
                         const uint8_t *data, size_t length) {
     memory_store *store = (memory_store *)context;
-    if (strcmp(path, "payload.bin") != 0 || offset > sizeof(store->bytes) ||
-        length > sizeof(store->bytes) - (size_t)offset) return -1;
-    memcpy(store->bytes + (size_t)offset, data, length);
+    uint8_t *target = NULL;
+    size_t target_size = 0;
+    if (strcmp(path, "payload.bin") == 0) {
+        target = store->bytes;
+        target_size = sizeof(store->bytes);
+    } else if (strcmp(path, "root/a") == 0) {
+        target = store->first;
+        target_size = sizeof(store->first);
+    } else if (strcmp(path, "root/b") == 0) {
+        target = store->second;
+        target_size = sizeof(store->second);
+    } else {
+        return -1;
+    }
+    if (offset > target_size || length > target_size - (size_t)offset)
+        return -1;
+    memcpy(target + (size_t)offset, data, length);
     return 0;
 }
 
@@ -181,5 +197,67 @@ int main(void) {
 
     ps5tc_download_session_destroy(session);
     assert(socket.closed == 1);
+
+    {
+        static const char multi_prefix[] =
+            "d4:infod5:filesl"
+            "d6:lengthi2e4:pathl1:aee"
+            "d6:lengthi2e4:pathl1:beee"
+            "4:name4:root12:piece lengthi4e6:pieces20:";
+        uint8_t multi_torrent[sizeof(multi_prefix) - 1 +
+                              sizeof(piece_hash) + sizeof(suffix) - 1];
+        ps5tc_download_session *multi_session = NULL;
+        ps5tc_download_progress multi_progress;
+        ps5tc_tracker_response multi_tracker_response;
+        ps5tc_tracker_peer multi_discovered[2];
+        uint8_t multi_body[256];
+        char multi_failure[128];
+        const ps5tc_metainfo *multi_meta;
+
+        memset(&socket, 0, sizeof(socket));
+        memset(&store, 0, sizeof(store));
+        memcpy(multi_torrent, multi_prefix, sizeof(multi_prefix) - 1);
+        memcpy(multi_torrent + sizeof(multi_prefix) - 1,
+               piece_hash, sizeof(piece_hash));
+        memcpy(multi_torrent + sizeof(multi_prefix) - 1 + sizeof(piece_hash),
+               suffix, sizeof(suffix) - 1);
+
+        assert(ps5tc_download_session_create(&multi_session, multi_torrent,
+            sizeof(multi_torrent), local_peer_id, &ops, write_memory,
+            &store, &config) == 0);
+        multi_meta = ps5tc_download_session_metainfo(multi_session);
+        assert(multi_meta && multi_meta->is_multi_file == 1);
+        assert(ps5tc_metainfo_file_count(multi_meta) == 2);
+        assert(ps5tc_peer_handshake_build(multi_meta->info_hash,
+            remote_peer_id, NULL, socket.incoming) == 0);
+        socket.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE;
+        assert(ps5tc_download_session_announce(multi_session,
+            fake_tracker_get, NULL, 1000, "http://tracker.example/announce",
+            6881, PS5TC_TRACKER_EVENT_STARTED, multi_body,
+            sizeof(multi_body), multi_discovered, 2,
+            &multi_tracker_response, multi_failure,
+            sizeof(multi_failure)) == 1);
+
+        assert(ps5tc_download_session_pump(multi_session, 0,
+            &multi_progress) == 0);
+        memcpy(socket.incoming + socket.incoming_size,
+               bitfield, sizeof(bitfield));
+        socket.incoming_size += sizeof(bitfield);
+        memcpy(socket.incoming + socket.incoming_size,
+               unchoke, sizeof(unchoke));
+        socket.incoming_size += sizeof(unchoke);
+        assert(ps5tc_download_session_pump(multi_session, 10,
+            &multi_progress) == 0);
+        append_piece(&socket, 0, first);
+        append_piece(&socket, 2, second);
+        assert(ps5tc_download_session_pump(multi_session, 20,
+            &multi_progress) == 0);
+        assert(multi_progress.complete == 1);
+        assert(multi_progress.verified_bytes == 4);
+        assert(memcmp(store.first, "ab", 2) == 0);
+        assert(memcmp(store.second, "cd", 2) == 0);
+        ps5tc_download_session_destroy(multi_session);
+        assert(socket.closed == 1);
+    }
     return 0;
 }

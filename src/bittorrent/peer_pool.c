@@ -77,7 +77,8 @@ int ps5tc_peer_pool_next(ps5tc_peer_pool *pool, uint64_t now_ms,
 
 int ps5tc_peer_pool_mark_connected(ps5tc_peer_pool *pool, size_t entry_index) {
     if (!pool || !pool->entries || entry_index >= pool->count ||
-        pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTING)
+        (pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTING &&
+         pool->entries[entry_index].state != PS5TC_PEER_POOL_CONNECTED))
         return -1;
     pool->entries[entry_index].state = PS5TC_PEER_POOL_CONNECTED;
     pool->entries[entry_index].retry_at_ms = 0;

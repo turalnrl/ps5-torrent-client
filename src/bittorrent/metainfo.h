@@ -11,9 +11,11 @@ extern "C" {
 #define PS5TC_INFO_HASH_SIZE 20
 #define PS5TC_METAINFO_NAME_MAX 255
 #define PS5TC_METAINFO_PATH_MAX 1024
+#define PS5TC_METAINFO_ANNOUNCE_MAX 2048
 
 typedef struct ps5tc_metainfo {
     uint8_t info_hash[PS5TC_INFO_HASH_SIZE];
+    char announce_url[PS5TC_METAINFO_ANNOUNCE_MAX];
     char name[PS5TC_METAINFO_NAME_MAX + 1];
     uint64_t total_length;
     uint64_t piece_length;

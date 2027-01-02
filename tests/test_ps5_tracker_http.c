@@ -1,6 +1,7 @@
 #include "platform/ps5/tracker_http_posix.h"
 
 #include <arpa/inet.h>
+#include <netinet/in.h>
 #include <pthread.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -47,7 +48,7 @@ static void run_case(const char *response, size_t capacity,
                      int expected_result, unsigned expected_status,
                      const char *expected_body) {
     int listener = socket(AF_INET, SOCK_STREAM, 0);
-    sockaddr_in address;
+    struct sockaddr_in address;
     socklen_t address_size = sizeof(address);
     pthread_t thread;
     server_args args;

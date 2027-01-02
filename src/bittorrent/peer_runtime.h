@@ -60,6 +60,11 @@ int ps5tc_peer_runtime_create(
 /* Closes active sockets and releases all runtime-owned memory. */
 void ps5tc_peer_runtime_destroy(ps5tc_peer_runtime *runtime);
 
+/* Installs or clears the callback for BEP 10 extended messages on all peers. */
+int ps5tc_peer_runtime_set_extended_handler(
+    ps5tc_peer_runtime *runtime, ps5tc_peer_extended_fn handler,
+    void *context);
+
 /* Adds compact IPv4 peers returned by a tracker. Duplicate endpoints are ignored. */
 int ps5tc_peer_runtime_add_peers(ps5tc_peer_runtime *runtime,
                                  const ps5tc_tracker_peer *peers,

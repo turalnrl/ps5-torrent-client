@@ -79,6 +79,24 @@ The portable tracker and peer modules define callback contracts. The PS5 platfor
 - Firmware 14.42 execution and sustained real-console download validation
 - Signed native-title folder/PKG packaging
 
+## Desktop HTTP UI
+
+The Azerbaijani Liquid Glass UI is served by the desktop HTTP API and controls a
+Transmission 4.1+ daemon. Build with the optional RPC and tracker transports:
+
+```sh
+cmake -S . -B build -DPS5TC_WITH_TRANSMISSION_RPC=ON -DPS5TC_WITH_CURL_TRACKER=ON
+cmake --build build
+```
+
+Set `PS5TC_RPC_URL` (default `http://127.0.0.1:9091/transmission/rpc`),
+then run `build/ps5-torrent-client`. The default HTTP bind is
+`127.0.0.1:8080`. To access it from another device on the LAN, set
+`PS5TC_HTTP_BIND=0.0.0.0` and a strong `PS5TC_HTTP_TOKEN`; the server refuses
+non-loopback binds without a token. Open
+`http://<computer-ip>:8080/src/ui/` and enter the same token in the UI's API
+token field. Keep the token private.
+
 ## PS5 build status
 
 A pinned PS5 payload SDK workflow now builds both an adapter smoke-test ELF and a native download ELF. The native runner requires a .torrent file at /data/ps5tc/input.torrent and supports plain HTTP trackers only. These ELFs are not a signed native-title folder or PKG. Firmware 14.42 execution, storage behavior under sustained downloads and native-title compatibility still require real-console validation. See [the native feasibility assessment](docs/PS5_NATIVE_FEASIBILITY.md).

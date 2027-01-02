@@ -10,7 +10,7 @@ const mockSource = read("../mock-data.js");
 const statusSource = read("../status-map.js");
 const locale = JSON.parse(read("../../../locales/az.json"));
 
-for (const id of ["downloads-screen", "add-screen", "download-list", "torrent-file", "magnet-uri", "start-download"]) {
+for (const id of ["downloads-screen", "add-screen", "download-list", "torrent-file", "magnet-uri", "start-download", "download-feedback"]) {
   assert.match(html, new RegExp('id="' + id + '"'), "Missing UI element: " + id);
 }
 assert.match(css, /@media\(min-width:1600px\)/, "Missing large TV layout");
@@ -27,6 +27,7 @@ assert.match(app, /itemPercent/);
 assert.match(app, /refreshDownloads/);
 assert.match(app, /PS5TC_STATUS\.normalize/);
 assert.match(app, /apiRequest/);
+assert.match(app, /#download-feedback/);
 assert.match(app, /\/api\/torrents\/file/);
 assert.match(app, /\/api\/torrents\/magnet/);
 assert.match(html, /id="api-token"/);

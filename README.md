@@ -74,7 +74,7 @@ The portable tracker and peer modules define callback contracts. The PS5 platfor
 - HTTPS/TLS tracker transport on PS5 and tracker UDP
 - Magnet metadata exchange (BEP 9), DHT (BEP 5), peer exchange and µTP
 - Upload/seeding and complete peer request serving
-- Persistent settings, resume metadata and crash-safe recovery
+- Persistent settings, resume metadata and crash-safe recovery (existing files are rehashed on startup when a read callback is provided)
 - Native web-management API/UI integration; the current web UI controls the desktop Transmission bridge
 - Firmware 14.42 execution and sustained real-console download validation
 - Signed native-title folder/PKG packaging

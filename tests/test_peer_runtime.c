@@ -103,6 +103,7 @@ int main(void) {
     ps5tc_tracker_peer endpoint = {{192, 0, 2, 10}, 51413};
     uint8_t info_hash[20] = {0};
     uint8_t peer_id[PS5TC_PEER_ID_SIZE] = {1};
+    uint8_t remote_peer_id[PS5TC_PEER_ID_SIZE] = {7};
     uint8_t local_have[1] = {0};
     uint8_t requested[1] = {0};
     uint8_t completed[1] = {0};
@@ -111,7 +112,7 @@ int main(void) {
     uint8_t unchoke[] = {0, 0, 0, 1, PS5TC_PEER_UNCHOKE};
 
     memset(&socket, 0, sizeof(socket));
-    assert(ps5tc_peer_handshake_build(info_hash, peer_id, NULL,
+    assert(ps5tc_peer_handshake_build(info_hash, remote_peer_id, NULL,
                                       socket.incoming) == 0);
     socket.incoming_size = PS5TC_PEER_HANDSHAKE_SIZE;
     ops.context = &socket;

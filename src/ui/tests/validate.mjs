@@ -45,6 +45,8 @@ assert.equal(normalize("checking").labelKey, "status_checking");
 assert.equal(normalize("paused").filter, "downloading");
 assert.equal(normalize("paused").labelKey, "status_paused");
 assert.equal(normalize("seeding").filter, "completed");
+assert.equal(normalize("seeding").canPause, true);
+assert.equal(normalize("completed").canPause, false);
 assert.equal(normalize("error").filter, "error");
 
 const context = { window: {} };

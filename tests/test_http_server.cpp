@@ -95,6 +95,25 @@ std::string request(std::uint16_t port, const std::string& method,
     ::close(fd);
     return response;
 }
+void reset_after_request(std::uint16_t port) {
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return;
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    (void)::inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
+    if (::connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0) {
+        const std::string wire =
+            "GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\n"
+            "Authorization: Bearer local-test-token\\r\\n"
+            "Content-Length: 0\\r\\n\\r\\n";
+        (void)::send(fd, wire.data(), wire.size(), 0);
+        linger reset{1, 0};
+        (void)::setsockopt(fd, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset));
+    }
+    ::close(fd);
+}
+
 std::string raw_request(std::uint16_t port, const std::string& wire) {
     const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return {};
@@ -188,6 +207,8 @@ int main() {
         "Authorization: Bearer local-test-token\r\n"
         "Content-Length: 999999999999999999999999\r\n\r\n");
     assert(oversized_length.find("400 Bad Request") != std::string::npos);
+    reset_after_request(port);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
     const auto health = request(port, "GET", "/api/health", {}, "local-test-token");
     assert(health.find("200 OK") != std::string::npos);
 

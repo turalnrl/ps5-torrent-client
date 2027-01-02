@@ -1,0 +1,62 @@
+#ifndef PS5TC_DOWNLOAD_SESSION_H
+#define PS5TC_DOWNLOAD_SESSION_H
+
+#include "metainfo.h"
+#include "peer_runtime.h"
+#include "storage_write.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct ps5tc_download_session ps5tc_download_session;
+
+typedef struct ps5tc_download_session_config {
+    uint32_t block_size;
+    ps5tc_peer_runtime_config peer_runtime;
+} ps5tc_download_session_config;
+
+typedef struct ps5tc_download_progress {
+    uint32_t total_pieces;
+    uint32_t completed_pieces;
+    uint64_t total_bytes;
+    uint64_t verified_bytes;
+    size_t connected_peers;
+    size_t known_peers;
+    int complete;
+} ps5tc_download_progress;
+
+/* Creates an outbound peer download session from a .torrent byte buffer.
+ * The torrent bytes are copied and may be released by the caller after return.
+ * The storage callback must securely write paths beneath its configured root.
+ * Tracker discovery is external: call add_peers with compact IPv4 peers from
+ * ps5tc_tracker_http_announce (or another trusted discovery source). */
+int ps5tc_download_session_create(
+    ps5tc_download_session **out,
+    const uint8_t *torrent_data, size_t torrent_size,
+    const uint8_t local_peer_id[PS5TC_PEER_ID_SIZE],
+    const ps5tc_peer_socket_ops *socket_ops,
+    ps5tc_storage_write_at_fn write_at, void *write_context,
+    const ps5tc_download_session_config *config);
+
+void ps5tc_download_session_destroy(ps5tc_download_session *session);
+
+int ps5tc_download_session_add_peers(ps5tc_download_session *session,
+                                     const ps5tc_tracker_peer *peers,
+                                     size_t peer_count);
+
+/* Pumps peer sockets, block requests and verified piece commits. */
+int ps5tc_download_session_pump(ps5tc_download_session *session,
+                                uint64_t now_ms,
+                                ps5tc_download_progress *progress);
+
+const ps5tc_metainfo *ps5tc_download_session_metainfo(
+    const ps5tc_download_session *session);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

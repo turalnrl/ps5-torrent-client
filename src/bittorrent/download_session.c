@@ -19,6 +19,7 @@ typedef struct active_piece {
 struct ps5tc_download_session {
     uint8_t *torrent_data;
     ps5tc_metainfo metainfo;
+    uint8_t local_peer_id[PS5TC_PEER_ID_SIZE];
     ps5tc_storage_file *files;
     char *file_paths;
     size_t file_count;
@@ -190,6 +191,7 @@ int ps5tc_download_session_create(
     session = (ps5tc_download_session *)calloc(1, sizeof(*session));
     if (!session) return -1;
     session->config = *config;
+    memcpy(session->local_peer_id, local_peer_id, sizeof(session->local_peer_id));
     session->write_at = write_at;
     session->write_context = write_context;
 
@@ -285,6 +287,43 @@ int ps5tc_download_session_add_peers(ps5tc_download_session *session,
                                      size_t peer_count) {
     if (!session) return -1;
     return ps5tc_peer_runtime_add_peers(session->peer_runtime, peers, peer_count);
+}
+
+int ps5tc_download_session_announce(
+    ps5tc_download_session *session,
+    ps5tc_http_get_fn get, void *http_context, uint32_t timeout_ms,
+    const char *announce_url, uint16_t listen_port,
+    ps5tc_tracker_event event,
+    uint8_t *response_body, size_t response_body_capacity,
+    ps5tc_tracker_peer *peers, size_t peer_capacity,
+    ps5tc_tracker_response *response,
+    char *failure_reason, size_t failure_reason_capacity) {
+    uint64_t downloaded = 0;
+    uint64_t left;
+    uint32_t piece;
+    int result;
+    if (!session || !get || !announce_url || !listen_port ||
+        !response_body || response_body_capacity == 0 ||
+        !peers || peer_capacity == 0 || !response)
+        return -1;
+    for (piece = 0; piece < session->metainfo.piece_count; ++piece) {
+        if (piece_is_present(session, piece)) {
+            uint64_t offset = (uint64_t)piece * session->metainfo.piece_length;
+            uint64_t length = session->metainfo.total_length - offset;
+            if (length > session->metainfo.piece_length)
+                length = session->metainfo.piece_length;
+            downloaded += length;
+        }
+    }
+    left = session->metainfo.total_length - downloaded;
+    result = ps5tc_tracker_http_announce(
+        get, http_context, timeout_ms, announce_url,
+        session->metainfo.info_hash, session->local_peer_id, listen_port,
+        0, downloaded, left, event, response_body, response_body_capacity,
+        peers, peer_capacity, response, failure_reason,
+        failure_reason_capacity);
+    if (result != 0) return result;
+    return ps5tc_download_session_add_peers(session, peers, response->peer_count);
 }
 
 int ps5tc_download_session_pump(ps5tc_download_session *session,

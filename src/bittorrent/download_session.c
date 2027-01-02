@@ -39,6 +39,7 @@ struct ps5tc_download_session {
 
     ps5tc_peer_runtime *peer_runtime;
     ps5tc_download_session_config config;
+    uint64_t downloaded_bytes;
 };
 
 static int checked_multiply(size_t a, size_t b, size_t *out) {
@@ -127,6 +128,10 @@ static int on_peer_piece(void *context, uint32_t piece_index, uint32_t begin,
     result = ps5tc_piece_pipeline_peer_callback(
         &session->pipeline_group, piece_index, begin, data, length);
     if (result < 0) return -1;
+    if (UINT64_MAX - session->downloaded_bytes < length)
+        session->downloaded_bytes = UINT64_MAX;
+    else
+        session->downloaded_bytes += length;
     /* A successful storage commit marks local_have; its transient buffers can
        then be released. A failed commit leaves verified bytes for retry. */
     if (piece_is_present(session, piece_index))
@@ -299,7 +304,7 @@ int ps5tc_download_session_announce(
     ps5tc_tracker_peer *peers, size_t peer_capacity,
     ps5tc_tracker_response *response,
     char *failure_reason, size_t failure_reason_capacity) {
-    uint64_t downloaded = 0;
+    uint64_t verified = 0;
     uint64_t left;
     uint32_t piece;
     int result;
@@ -314,14 +319,14 @@ int ps5tc_download_session_announce(
             uint64_t length = session->metainfo.total_length - offset;
             if (length > session->metainfo.piece_length)
                 length = session->metainfo.piece_length;
-            downloaded += length;
+            verified += length;
         }
     }
-    left = session->metainfo.total_length - downloaded;
+    left = session->metainfo.total_length - verified;
     result = ps5tc_tracker_http_announce(
         get, http_context, timeout_ms, announce_url,
         session->metainfo.info_hash, session->local_peer_id, listen_port,
-        0, downloaded, left, event, response_body, response_body_capacity,
+        0, session->downloaded_bytes, left, event, response_body, response_body_capacity,
         peers, peer_capacity, response, failure_reason,
         failure_reason_capacity);
     if (result != 0) return result;
@@ -345,6 +350,7 @@ int ps5tc_download_session_pump(ps5tc_download_session *session,
     memset(progress, 0, sizeof(*progress));
     progress->total_pieces = session->metainfo.piece_count;
     progress->total_bytes = session->metainfo.total_length;
+    progress->downloaded_bytes = session->downloaded_bytes;
     progress->connected_peers = stats.connected_peers;
     progress->known_peers = stats.known_peers;
     for (piece = 0; piece < session->metainfo.piece_count; ++piece) {
